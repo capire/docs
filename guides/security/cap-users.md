@@ -1,7 +1,6 @@
 ---
 description: >
   This guide introduces CAP user abstraction and role assignments.
-impl-variants: true
 ---
 
 <script setup>
@@ -20,8 +19,6 @@ impl-variants: true
 
 
 # CAP-level Users & Roles { #cap-users }
-
-<ImplVariantsHint />
 
 This guide introduces CAP user abstraction and role assignments.
 
@@ -42,17 +39,9 @@ After _successful_ authentication, a **CAP user** is mainly represented by the f
 - **_Roles_** the user has been assigned by a user administrator (business [user roles](#roles)) or roles that are derived by the authentication level ([pseudo roles](#pseudo-roles)).
 - **_Attributes_** the user has been assigned, for example, for instance-based authorization.
 
-<div class="impl java">
+**For Java**, the user information is reflected in the `UserInfo` object [attached to the request](#reflection).
 
-The user information is reflected in the `UserInfo` object [attached to the request](#reflection).
-
-</div>
-
-<div class="impl node">
-
-The user information is reflected in `req.user` and `req.tenant` [attached to the request](#reflection).
-
-</div>
+**For Node.js**, the user information is reflected in `req.user` and `req.tenant` [attached to the request](#reflection).
 
 
 ### User Types
@@ -141,27 +130,12 @@ Often it is useful to define access rules that aren't based on an application-sp
 For instance, a service should be accessible only for technical users, with or without user propagation.
 Such roles are called pseudo roles as they aren't assigned by user administrators, but are added by the runtime automatically on successful authentication, reflecting the technical level:
 
-<div class="impl java">
-
-| Pseudo Role          | User Type   | Technical Indicator                                         | User Name ($user)                                    |
-|----------------------|-------------|-------------------------------------------------------------|------------------------------------------------------|
-| `authenticated-user` |      -      | _successful authentication_                                 | _derived from the token_                             |
-| `any`                |      -      |     -                                                       | _derived from the token if available or `anonymous`_ |
-| `system-user`        | _technical_ | _grant type client credential_                              | `system`                                             |
-| `internal-user`      | _technical_ | _grant type client credential and shared identity instance_ | `system-internal`                                    |
-
-</div>
-
-<div class="impl node">
-
-| Pseudo Role          | User Type   | Technical Indicator                                         | User Name                                            |
-|----------------------|-------------|-------------------------------------------------------------|------------------------------------------------------|
-| `authenticated-user` | <Na/>       | _successful authentication_                                 | _derived from the token_                             |
-| `any`                | <Na/>       | <Na/>                                                       | _derived from the token if available or `anonymous`_ |
-| `system-user`        | _technical_ | _grant type client credential_                              | `system`                                             |
-| `internal-user`      | _technical_ | _grant type client credential and shared identity instance_ | `system`                                             |
-
-</div>
+| Pseudo Role | User Type | Technical Indicator | User Name (Node.js) | User Name (Java) |
+|-------------|-----------|---------------------|---------------------|------------------|
+| `authenticated-user` | <Na/> | _successful authentication_ | _derived from the token_ | _derived from the token_ |
+| `any` | <Na/> | <Na/> | _derived from the token if available or `anonymous`_ | _derived from the token if available or `anonymous`_ |
+| `system-user` | _technical_ | _grant type client credential_ | `system` | `system` |
+| `internal-user` | _technical_ | _grant type client credential and shared identity instance_ | `system` | `system-internal` |
 
 The pseudo-role `system-user` allows you to separate access by business users from _technical_ clients.
 Note that this role does not distinguish between any technical clients sending requests to the API.
@@ -197,9 +171,7 @@ In the CDS model, some of the user properties can be referenced in annotations o
 
 To track down issues during development, it can help to trace the properties of the request user to the application log.
 
-<div class="impl java">
-
-You can activate user tracing by setting logger `com.sap.cds.security.authentication` to log level `DEBUG`:
+**For Java**, you can activate user tracing by setting logger `com.sap.cds.security.authentication` to log level `DEBUG`:
 
 ```yaml
 logging:
@@ -224,11 +196,7 @@ for XSUAA users.
 
 [Learn more about tracing](../../java/operating-applications/observability#logging-configuration){.learn-more}
 
-</div>
-
-<div class="impl node">
-
-You can activate user tracing by setting log level <Config>cds.log.levels.auth: "debug"</Config>:
+**For Node.js**, you can activate user tracing by setting log level <Config>cds.log.levels.auth: "debug"</Config>:
 
 ```json
 {
@@ -250,8 +218,6 @@ This will result in trace output like
 ```
 
 for mock users.
-
-</div>
 
 ::: warning
 Refrain from activating user tracing in productive systems.
@@ -281,7 +247,7 @@ The interaction between the CAP application and AMS (via plugin) is as follows:
 3. CAP performs the authorization on the basis of the CDS authorization model and the injected user claims.
 
 
-### Adding AMS Support { .java }
+### Adding AMS Support for Java { #adding-ams-support }
 
 **AMS is transparent to CAP application code** and can be easily consumed via plugin dependency.
 
@@ -391,7 +357,7 @@ A relevant subset of these APIs is consumed by CAP apps by way of the AMS CAP in
 Make sure not to mix native AMS APIs with those provided by the CAP plugin.
 :::
 
-### Adding AMS Support { .node }
+### Adding AMS Support for Node.js { #adding-ams-support-1 }
 
 **AMS is transparent to CAP application code** and can be easily consumed via plugin dependency.
 
@@ -529,9 +495,7 @@ AMS policies represent the business-level roles of end users interacting with th
 Often, they reflect real-world jobs or functions.
 :::
 
-<div class="impl java">
-
-After the application is built, check the `srv/src/main/resources/ams` folder to see the generated AMS *schema* and a *basePolicies* DCL file in a package called `cap`
+**For Java**, after the application is built, check the `srv/src/main/resources/ams` folder to see the generated AMS *schema* and a *basePolicies* DCL file in a package called `cap`
 
 ::: code-group
 
@@ -544,11 +508,7 @@ After the application is built, check the `srv/src/main/resources/ams` folder to
 
 :::
 
-</div>
-
-<div class="impl node">
-
-After the application is built, check the *ams/dcl* folder to see the generated AMS *schema* and a *basePolicies* DCL file in a package called *cap*:
+**For Node.js**, after the application is built, check the *ams/dcl* folder to see the generated AMS *schema* and a *basePolicies* DCL file in a package called *cap*:
 
 ::: code-group
 
@@ -560,8 +520,6 @@ After the application is built, check the *ams/dcl* folder to see the generated 
 ```
 
 :::
-
-</div>
 
 [Learn more about policy generation](https://sap.github.io/cloud-identity-developer-guide/CAP/cds-Plugin.html#dcl-generation){.learn-more}
 
@@ -607,26 +565,8 @@ The attribute statement is defined in the scope of a dedicated CAP role and filt
 
 Although the AMS policies are not yet [deployed to the Cloud service](#ams-deployment), you can assign policies to mock users and run locally:
 
-<div class="impl java">
-
-```yaml
-cds:
-  security:
-    mock:
-      users:
-        content-manager: // [!code ++:3]
-          policies:
-            - cap.ContentManager
-        stock-manager: // [!code ++:3]
-          policies:
-            - cap.StockManager
-```
-
-</div>
-
-<div class="impl node">
-
-```json [package.json]
+::: code-group
+```json [Node.js]
 {
   "cds": {
     "requires": {
@@ -651,7 +591,19 @@ cds:
 }
 ```
 
-</div>
+```yaml [Java]
+cds:
+  security:
+    mock:
+      users:
+        content-manager: // [!code ++:3]
+          policies:
+            - cap.ContentManager
+        stock-manager: // [!code ++:3]
+          policies:
+            - cap.StockManager
+```
+:::
 
 :::tip
 Don't forget to refer to fully qualified policy names including the package name (`cap` in this example).
@@ -659,33 +611,19 @@ Don't forget to refer to fully qualified policy names including the package name
 
 Now (re)start the application with
 
-<div class="impl java">
-
-```sh
-mvn spring-boot:run
-```
-
-</div>
-
-<div class="impl node">
-
-```sh
+::: code-group
+```sh [Node.js]
 cds watch
 ```
 
-</div>
+```sh [Java]
+mvn spring-boot:run
+```
+:::
 
-<div class="impl java">
+**For Java**, verify in the UI for `AdminService` (`http://localhost:8080/index.html#Books-manage`) that the assigned policies imply the expected static access rules:
 
-and verify in the UI for `AdminService` (`http://localhost:8080/index.html#Books-manage`) that the the assigned policies imply the expected static access rules:
-
-</div>
-
-<div class="impl node">
-
-You can now verify that the assigned policies enforce the expected access rules:
-
-</div>
+For both runtimes, verify that the assigned policies enforce the expected access rules:
 
 - mock user `content-manager` has full access to `Books` and `Authors`.
 - mock user `stock-manager` can _read_ `Books` and `Authors` and can _edit_ `Books` (but _not_ `Authors`).
@@ -703,9 +641,7 @@ POLICY StockManagerFiction {
 You can define valid attribute values in complex [DCL expressions](https://help.sap.com/docs/cloud-identity-services/cloud-identity-services/condition-operators).
 
 
-<div class="impl java">
-
-Don't miss to add the policy files in sub folders of `ams` reflecting the namespace properly: Policy `local.StockManagerFiction` is expected to be in a file within directory `/ams/local/*`.
+**For Java**, don't miss to add the policy files in sub folders of `ams` reflecting the namespace properly: Policy `local.StockManagerFiction` is expected to be in a file within directory `/ams/local/*`.
 
 The assignment to mock users is done in the `policies` property:
 
@@ -721,12 +657,8 @@ cds:
 
 You can verify in the UI that mock user `stock-manager-test` is restricted to books of genres `Mystery` and `Fantasy`.
 
-</div>
-
-<div class="impl node">
-
 ::: tip
-Don't miss to add the policy files in sub folders of `ams/dcl` reflecting the namespace properly: Policy `local.StockManagerFiction` is expected to be in a file within directory `./ams/dcl/local/`.
+**For Node.js**, don't miss to add the policy files in sub folders of `ams/dcl` reflecting the namespace properly: Policy `local.StockManagerFiction` is expected to be in a file within directory `./ams/dcl/local/`.
 :::
 
 ```json [package.json]
@@ -750,8 +682,6 @@ Don't miss to add the policy files in sub folders of `ams/dcl` reflecting the na
 }
 ```
 
-</div>
-
 [Learn more about AMS attribute filters with CAP](https://sap.github.io/cloud-identity-developer-guide/CAP/InstanceBasedAuthorization.html#instance-based-authorization){.learn-more}
 
 
@@ -763,9 +693,7 @@ Policies can be automatically deployed to the AMS server during deployment of th
 
 Enhancing the project by `cds add ams` automatically adds task for example in the MTA for AMS policy deployment.
 
-<div class="impl java">
-
-::: details AMS policy deployer task in the MTA
+::: details AMS policy deployer task in the MTA (Java)
 
 ::: code-group
 ```yaml [mta.yaml- deployer task]
@@ -807,11 +735,9 @@ Note that the policy deployer task requires a path to a directory structure cont
 By default, the path points to `srv/src/gen/policies` that is prepared automatically during build step with the appropriate policy-content copied from `srv/src/main/resources/ams`.
 In addition, `@sap/ams` needs to be referenced to add the deployer logic.
 
-</div>
+:::
 
-<div class="impl node">
-
-::: details AMS policy deployer task in the MTA
+::: details AMS policy deployer task in the MTA (Node.js)
 
 ::: code-group
 ```yaml [mta.yaml - deployer task]
@@ -853,7 +779,7 @@ Note that the policy deployer task requires a path to a directory structure cont
 By default, the path points to `gen/policies` that is prepared automatically during build step with the appropriate policy-content copied from `ams/dcl`.
 In addition, `@sap/ams` needs to be referenced to add the deployer logic.
 
-</div>
+:::
 
 ::: tip
 Several microservices sharing the same IAS instance need a common folder structure the deployer task operates on.
@@ -915,38 +841,21 @@ You can log on to the bookshop test application with the test user and check tha
 
 You can verify a valid configuration of the AMS plugin by the following log output:
 
-<div class="impl java">
-
-```sh
-c.s.c.s.a.c.AmsRuntimeConfiguration      : Configured AmsUserInfoProvider
-```
-
-</div>
-
-<div class="impl node">
-
-```sh
+::: code-group
+```sh [Node.js]
 [ams] - AMS Plugin loaded.
 [ams] - Added AMS middleware after 'auth' middleware.
 ```
 
-</div>
+```sh [Java]
+c.s.c.s.a.c.AmsRuntimeConfiguration      : Configured AmsUserInfoProvider
+```
+:::
 
 In addition, for detailed analysis of issues, you can set AMS logger to `DEBUG` level:
 
-<div class="impl java">
-
-```yaml
-logging:
-    level:
-        com.sap.cloud.security.ams: DEBUG
-```
-
-</div>
-
-<div class="impl node">
-
-```json
+::: code-group
+```json [Node.js]
 {
   "cds": {
     "log": {
@@ -958,24 +867,17 @@ logging:
 }
 ```
 
-</div>
+```yaml [Java]
+logging:
+    level:
+        com.sap.cloud.security.ams: DEBUG
+```
+:::
 
 which gives you more information about the policy evaluation at request time:
 
-<div class="impl java">
-
-```sh
-c.s.c.s.a.l.PolicyEvaluationSlf4jLogger  : Policy evaluation result: {...,
-"unknowns":"[$app.Genre]", "$dcl.policies":"[local.StockManagerFiction]",
- ...
-"accessResult":"or( eq($app.Genre, "Mystery") eq($app.Genre, "Fantasy") )"}.
-```
-
-</div>
-
-<div class="impl node">
-
-```sh
+::: code-group
+```sh [Node.js]
 [ams] - Determined potential actions for resource '$SCOPES': stock-manager {
         potentialActions: Set(1) { 'stock-manager' },
         policies: [ 'local.StockManagerFiction' ],
@@ -997,7 +899,13 @@ c.s.c.s.a.l.PolicyEvaluationSlf4jLogger  : Policy evaluation result: {...,
       ]
 ```
 
-</div>
+```sh [Java]
+c.s.c.s.a.l.PolicyEvaluationSlf4jLogger  : Policy evaluation result: {...,
+"unknowns":"[$app.Genre]", "$dcl.policies":"[local.StockManagerFiction]",
+ ...
+"accessResult":"or( eq($app.Genre, "Mystery") eq($app.Genre, "Fantasy") )"}.
+```
+:::
 
 You can add general user information by applying [user tracing](#user-tracing).
 
@@ -1145,9 +1053,7 @@ In most cases, there is no need to write custom code dependent on the CAP user -
 
 ### Reflection { #reflection }
 
-<div class="impl java">
-
-The CAP user of a request is represented by a [UserInfo](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/request/UserInfo.html) object that can be retrieved from the [RequestContext](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/request/RequestContext.html) of a handler in different ways.
+**For Java**, the CAP user of a request is represented by a [UserInfo](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/request/UserInfo.html) object that can be retrieved from the [RequestContext](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/request/RequestContext.html) of a handler in different ways.
 
 Either by directly requesting from the context like in the example:
 
@@ -1199,10 +1105,6 @@ In addition, there are getters to retrieve information about [pseudo-roles](#pse
 | `isInternalUser()`  | _Indicates whether the current user has pseudo-role `internal-user`._                                                | `internal-user`      |
 | `isPrivileged()`    | _Returns `true` if the current user runs in [privileged mode](#switching-to-privileged-user), that is is unrestricted._ | -                    |
 
-</div>
-
-<div class="impl node">
-
 In CAP Node.js, the CAP user of a request is represented by a [`cds.User`](../../node.js/authentication#cds-user) object.
 An instance of `cds.User` representing the current principal is available from the current request context in `req.user`.
 Similarly, the identifier of the user's tenant is available from `req.tenant`.
@@ -1237,14 +1139,12 @@ Depending on the configured [authentication](./authentication) strategy, CAP der
 | _Attributes_  | `attr(attr)`                        | `xs.user.attributes.<attr>` | All non-meta attributes | `$user.<attr>`         |
 | _Roles_       | `is(role)`                          | `scopes`                    | n/a - injected via AMS  | String in `to`-clause  |
 
-</div>
-
 
 <!-- TODO: Pseudo Role Checks in Node? cds.User.is('privilged')? -->
 
 ### Customizing Users { #customizing-users }
 
-<div class="impl java">
+**Java**
 
 In most cases, CAP's default mapping to the CAP user matches your requirements, but CAP also allows you to customize the mapping according to specific needs.
 
@@ -1306,9 +1206,7 @@ There are multiple reasonable use cases in which user modification is a suitable
 
 [See more examples for custom UserInfoProvider](https://pages.github.tools.sap/cap/docs/java/event-handlers/request-contexts#global-providers){.learn-more}
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 In most cases, CAP's default mapping to the CAP user will match your requirements, but CAP also allows you to customize the mapping according to specific needs.
 
@@ -1351,11 +1249,9 @@ Also consider data protection and privacy regulations when storing user data.
 In case you require even more control, it is possible to replace the authentication middleware with a fully [Custom Authentication](../../node.js/authentication#custom).
 :::
 
-</div>
-
 ### Switching Users { #switching-users }
 
-<div class="impl java">
+**Java**
 
 There are a few typical use cases in a (multitenant) application where switching the current user of the request is required.
 For instance, the business request on behalf of a named subscriber user needs to reach out to a platform service on behalf of the underlying technical user of the subscriber.
@@ -1384,9 +1280,7 @@ Named user contexts are only created by the CAP Java framework as initial Reques
 - Asynchronous requests to CAP services are always on behalf of a technical user.
 :::
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 There are a few typical use cases in a (multitenant) application, where switching the current user of the request is required.
 For instance, the business request on behalf of a named subscriber user needs to reach out to a service on behalf of the subscribers technical user.
@@ -1411,11 +1305,9 @@ await srv.tx ({ user: newUser, tenant: '<target-tenant>' }, async tx => {
 When creating new root transactions in calls to [`cds/srv.tx()`](../../node.js/cds-tx#srv-tx), all properties not specified in the `ctx` argument are inherited from `cds.context`, if set in the current continuation.
 :::
 
-</div>
-
 #### Switching to Technical User {#switching-to-technical-user }
 
-<div class="impl java">
+**Java**
 
 ![The graphic is explained in the accompanying text.](./assets/nameduser.drawio.svg){width="330px"}
 
@@ -1433,9 +1325,7 @@ public void afterHandler(EventContext context){
 }
 ```
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 ![The graphic is explained in the accompanying text.](./assets/nameduser-node.drawio.svg){width="330px"}
 
@@ -1453,11 +1343,9 @@ srv.after('*', srv.entities.Books, async (res, req) => {
 })
 ```
 
-</div>
-
 #### Switching to Technical Provider Tenant {#switching-to-provider-tenant }
 
-<div class="impl java">
+**Java**
 
 ![The graphic is explained in the accompanying text.](./assets/switchprovidertenant.drawio.svg){width="500px"}
 
@@ -1475,9 +1363,7 @@ public void onAction(AddToOrderContext context){
 }
 ```
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 ![The graphic is explained in the accompanying text.](./assets/switchprovidertenant-node.drawio.svg){width="500px"}
 
@@ -1495,11 +1381,9 @@ srv.on('action', srv.entities.Books, async req => {
 })
 ```
 
-</div>
-
 #### Switching to a Specific Technical Tenant {#switching-to-subscriber-tenant }
 
-<div class="impl java">
+**Java**
 
 ![The graphic is explained in the accompanying text.](./assets/switchtenant.drawio.svg){width="450px"}
 
@@ -1520,9 +1404,7 @@ Avoid iterating through all subscriber tenants to perform tenant-specific tasks.
 Instead, prefer a task-based approach which processes specific subscriber tenants selectively.
 :::
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 ![The graphic is explained in the accompanying text.](./assets/switchtenant-node.drawio.svg){width="450px"}
 
@@ -1542,11 +1424,7 @@ Avoid iterating through all subscriber tenants to perform tenant-specific tasks.
 Instead, prefer a task-based approach which processes specific subscriber tenants selectively.
 :::
 
-</div>
-
-<div class="impl java">
-
-#### Switching to Privileged User { #switching-to-privileged-user }
+#### Switching to Privileged User (Java) { #switching-to-privileged-user }
 
 Application services invoked within custom handlers enforce an authorization on second-layer, which is the preferred behaviour to ensure security by default.
 However, in certain situations, you might want to bypass additional authorization checks if the initial request authorization is deemed sufficient.
@@ -1563,11 +1441,9 @@ cdsRuntime.requestContext().privilegedUser().run(privilegedContext -> {
 Call application services on behalf of the privileged user only in case the service call is fully independent from the business user's actual restrictions.
 :::
 
-</div>
-
 #### Switching to Anonymous User { #switching-to-anonymous-user }
 
-<div class="impl java">
+**Java**
 
 In rare situations you might want to call a public service without sharing information of the current request user.
 In this case, you explicitly prevent user propagation.
@@ -1580,9 +1456,7 @@ cdsRuntime.requestContext().anonymousUser().run(privilegedContext -> {
 });
 ```
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 In rare situations you might want to call a public service without sharing information about the current request user.
 In this case, you can explicitly prevent user propagation by running in a context whose principal is the `anonymous` user.
@@ -1593,23 +1467,17 @@ cds.tx({ user: cds.User.anonymous }, async tx => {
 })
 ```
 
-</div>
-
 ### User Propagation { #user-propagation }
 
-<div class="impl java">
-
-#### Between Threads
+#### Between Threads (Java) { #between-threads }
 
 Within the same Request Context, all CAP service calls share the same user information.
 By default, the Request Context of the current thread is not shared with spawned threads and hence user information is lost.
 If you want to avoid this, you can propagate the Request Context to spawned threads as described [here](https://pages.github.tools.sap/cap/docs/java/event-handlers/request-contexts#threading-requestcontext) and hence the same user context is applied.
 
-</div>
-
 #### Non-CAP Libraries { #user-token }
 
-<div class="impl java">
+**Java**
 
 CAP plugins for IAS and XSUAA store the resolved user information in Spring's [`SecurityContext`](https://docs.spring.io/spring-security/reference/api/java/org/springframework/security/core/context/SecurityContext.html) which contains all relevant authentication information. Hence, library code can rely on standards to fetch the authentication information and restore the user information if needed.
 
@@ -1621,9 +1489,7 @@ JwtTokenAuthenticationInfo jwtTokenInfo = authInfo.as(JwtTokenAuthenticationInfo
 String jwtToken = jwtTokenInfo.getToken();
 ```
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 CAPs generic authentication middlewares for IAS and XSUAA maintain resolved authentication information in the `authInfo` attribute of `cds.context.user`.
 For `@sap/xssec`-based authentication strategies (`ias`, `jwt`, and `xsuaa`), `cds.context.user.authInfo` is an instance of `@sap/xssec`'s [`SecurityContext`](https://www.npmjs.com/package/@sap/xssec#securitycontext).
@@ -1641,11 +1507,9 @@ CAP does not guarantee the content of this property. Use it with caution.
 Always pin your dependencies as described in the [best practices](../../node.js/best-practices#deploy).
 :::
 
-</div>
-
 #### Remote Services { #remote-services }
 
-<div class="impl java">
+**Java**
 
 Remote APIs can be invoked either on behalf of a named user or a technical user, depending on the callee's specification.
 Thus, a client executing a business request within a specific user context might need to explicitly adjust the user propagation strategy.
@@ -1673,9 +1537,7 @@ Remote Services configurations with `destination` section support `onBehalfOf` o
 
 [Learn more about Remote Services in CAP Java](../../java/cqn-services/remote-services#remote-services){.learn-more}
 
-</div>
-
-<div class="impl node">
+**Node.js**
 
 CAP's [Remote Services](../services/consuming-services) offer an easy and declarative way to define client-side representations of remote service APIs.
 Such services integrate seamlessly with CAP, managing connection setup, including authentication and user propagation.
@@ -1704,11 +1566,7 @@ Under the hood CAP utilizes the [BTP Destinations](https://help.sap.com/docs/con
 Always prefer using [Remote Services](#remote-services) over natively consuming [Cloud SDK](https://sap.github.io/cloud-sdk/).
 :::
 
-</div>
-
-<div class="impl java">
-
-#### Cloud SDK { #cloud-sdk }
+#### Cloud SDK (Java) { #cloud-sdk }
 
 
 On a programmatic level, the CAP runtime integrates with [Cloud SDK](https://sap.github.io/cloud-sdk/) offering an abstraction for connection setup with remote services, including authentication and user propagation.
@@ -1722,8 +1580,6 @@ Prefer using [Remote Services](#remote-services) built on Cloud SDK rather than 
 :::
 
 [Learn more about Cloud SDK integration in CAP Java](../../java/cqn-services/remote-services#cloud-sdk-integration){.learn-more}
-
-</div>
 
 ## Pitfalls
 
