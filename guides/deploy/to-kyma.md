@@ -1,7 +1,6 @@
 ---
 description: >
   A step-by-step guide on how to deploy a CAP (Cloud Application Programming Model) application to Kyma Runtime of SAP Business Technology Platform.
-impl-variants: true
 # uacp: Used as link target from Help Portal at https://help.sap.com/viewer/65de2977205c403bbc107264b8eccf4b/Cloud/en-US/29c25e504fdb4752b0383d3c407f52a6.html and https://help.sap.com/viewer/65de2977205c403bbc107264b8eccf4b/Cloud/en-US/e4a7559baf9f4e4394302442745edcd9.html
 ---
 
@@ -47,8 +46,6 @@ impl-variants: true
 # Deploy to Kyma
 
 You can run your CAP application in the [SAP BTP Kyma Runtime](https://discovery-center.cloud.sap/serviceCatalog/kyma-runtime?region=all), the SAP-managed offering for the [Kyma project](https://kyma-project.io/).
-
-<ImplVariantsHint />
 
 [[toc]]
 
@@ -111,22 +108,19 @@ For this secret, use a technical user with read-only permissions. This limits th
 
 Let's  start with a new sample project and prepare it for production using an SAP HANA database and XSUAA for authentication:
 
-<div class="impl java">
+::: code-group
 
-```sh
-cds init bookshop --java --add sample && cd bookshop
-cds add hana,xsuaa
-```
-
-</div>
-<div class="impl node">
-
-```sh
+```sh [Node.js]
 cds init bookshop --nodejs --add sample && cd bookshop
 cds add hana,xsuaa
 ```
 
-</div>
+```sh [Java]
+cds init bookshop --java --add sample && cd bookshop
+cds add hana,xsuaa
+```
+
+:::
 
 
 #### User Interfaces <Beta />
@@ -225,11 +219,6 @@ For **multitenant applications**, you have to subscribe a tenant first. The appl
 ::: info SaaS Extensibility
 Share the above App-Router URL with SaaS consumers for logging in as extension developers using `cds login` or other [extensibility-related commands](https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-operator).
 :::
-
-<!-- ::: tip See the examples
-Try out the [CAP SFLIGHT](https://github.com/SAP-samples/cap-sflight)
-and [CAP for Java](https://github.com/SAP-samples/cloud-cap-samples-java) examples on Kyma.
-::: -->
 
 ## Next Up...
 
