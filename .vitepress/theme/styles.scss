@@ -8,9 +8,6 @@
 
 
 html {
-  &.java .node { display: none; }
-  &.node .java { display: none; }
-
   &:not(.transitions-ready) {
     :not(.VPSwitchAppearance):not(.VPSwitchAppearance *) {
       -webkit-transition: none !important;

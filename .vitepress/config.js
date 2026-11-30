@@ -87,8 +87,6 @@ const config = defineConfig({
     ['link', { rel: 'icon', href: base+'favicon.ico' }],
     ['link', { rel: 'shortcut icon', href: base+'favicon.ico' }],
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: base+'logos/cap.png' }],
-    // Inline script to restore impl-variant selection immediately (before first paint)
-    ['script', { id: 'check-impl-variant' }, `{const p=new URLSearchParams(location.search),v=p.get('impl-variant')||localStorage.getItem('impl-variant');if(v)document.documentElement.classList.add(v)}`],
     // Inline script to restore code group tab preferences (before Vue hydration)
     ['script', {}, codeGrRestoreScript]
   ],
@@ -193,11 +191,7 @@ config.themeConfig.search = {
           // downrate matches in archives, changelogs etc.
           if (documentId.match(/\/archive|changelog|old-mtx-apis|java\/multitenancy/)) return -5
 
-          // downrate Java matches if Node is toggled and vice versa
-          const toggled = localStorage.getItem('impl-variant')
           const titles = storedFields?.titles.filter(t => !!t).map(t => t.toLowerCase())
-          if (toggled === 'node' && (documentId.includes('/java/')    || titles.includes('java')))    return -1
-          if (toggled === 'java' && (documentId.includes('/node.js/') || titles.includes('node.js'))) return -1
 
           // Uprate if term appears in titles. Add bonus for higher levels (i.e. lower index)
           const titleIndex = titles.map((t, i) => t?.includes(term) ? i : -1).find(i => i>=0) ?? -1
@@ -213,12 +207,10 @@ config.themeConfig.search = {
 // Add custom markdown renderers...
 import { dl } from '@mdit/plugin-dl'
 import * as MdLiveCode from './lib/cds-playground/md-live-code.ts'
-import * as MdAttrsPropagate from './lib/md-attrs-propagate.ts'
 import * as MdDiagramSvg from './lib/md-diagram-svg.ts'
 import * as MdTypedModels from './lib/md-typed-models.ts'
 
 config.markdown.config = md => {
-  MdAttrsPropagate.install(md)
   MdTypedModels.install(md)
   MdLiveCode.install(md)
   MdDiagramSvg.install(md)
