@@ -804,6 +804,22 @@ mbt build -t gen --mtar mta.tar -e less.mtaext
 
 ## Cloud Foundry
 
+### Why are my shutdown handlers not called? { #shutdown-handlers }
+
+When starting through `npm start`, `SIGTERM` may not reach the Node.js process due to an [npm signal-forwarding issue](https://github.com/npm/cli/issues/6684). As a result, `cds.on('shutdown', ...)` handlers do not run when the app is stopped.
+
+For Cloud Foundry, use this workaround in _package.json_:
+
+```json
+{
+  "scripts": {
+    "start": "exec cds-serve"
+  }
+}
+```
+
+`exec` replaces the intermediate shell with the CAP process. Use it only for Unix start scripts, as default Windows npm scripts do not support `exec`. Commands after `exec` never run.
+
 ### How do I get logs from my application in Cloud Foundry? { #cflogs-recent}
 
 You can use the Cloud Foundry CLI to retrieve recent logs:
