@@ -15,15 +15,9 @@ description: >
 
 ## cds. serve (...) {.method}
 
-
+<small>[TypeScript](/nodejs/types/cds-types.package.dist.cds-types.@sap.cds.Variable.serve)</small>
 
 Use `cds.serve()` to construct service providers from the service definitions in corresponding CDS models.
-
-See the [TypeScript declaration of `cds.serve()`](/nodejs/types/cds-types.package.dist.cds-types.@sap.cds.Variable.serve)
-and its [fluent API](/nodejs/types/cds-types.package.dist.cds-types.@sap.cds.Interface.cds_serve_fluent).
-The fluent `.from()` method accepts a model filename or a
-[`CSN` model](/nodejs/types/cds-types.package.dist.cds-types.@sap.cds.csn.Interface.CSN).
-
 
 ##### Common Usages:
 
