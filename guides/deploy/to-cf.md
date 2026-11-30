@@ -209,15 +209,11 @@ The [samples _modulith_](https://github.com/capire/samples) project uses this se
 
 ### 6. Optional: Multitenancy { #add-multitenancy }
 
-<div id="upgrade-tenants-in-java" />
-
 To enable multitenancy for production, run the following command:
 
 ```sh
 cds add multitenancy
 ```
-
-For CAP Java, see [Subscribe and Unsubscribe Main Methods](../../java/multitenancy#subscribe-unsubscribe-main-methods) and [Deploy Main Method](../../java/multitenancy#deploy-main-method) for tenant operations.
 
 <br>
 
