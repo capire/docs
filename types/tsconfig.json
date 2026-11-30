@@ -11,8 +11,9 @@
     "skipLibCheck": true
   },
   "include": [
-    "sources/cds-types/package/**/*.d.ts",
-    "sources/cds-dk/package/lib/build/index.js",
-    "sources/cds-dk/package/lib/build/plugins/plugin.js"
-  ]
+    "node_modules/@cap-js/cds-types/**/*.d.ts",
+    "node_modules/@sap/cds-dk/lib/build/index.js",
+    "node_modules/@sap/cds-dk/lib/build/plugins/plugin.js"
+  ],
+  "exclude": []
 }

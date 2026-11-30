@@ -1,59 +1,36 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readTarball, verifyIntegrity, extractPackage, verifyPackage, packageEntryPoint } from './package-security.js'
+import { installSources } from './install-sources.js'
 
 const exec = promisify(execFile)
 const TYPES = fileURLToPath(new URL('.', import.meta.url))
-const SOURCES = path.join(TYPES, 'sources')
-const packages = JSON.parse(await fs.readFile(new URL('packages.json', import.meta.url), 'utf8'))
-
-async function fetchPackage(name, directory) {
-    const destination = path.join(SOURCES, directory, 'package')
-    await fs.mkdir(path.dirname(destination), { recursive: true })
-
-    const metadata = packages[name]
-    process.stdout.write(`Downloading ${name}@${metadata.version}\n`)
-    const tarball = await fetch(metadata.tarball)
-    if (!tarball.ok) throw new Error(`Failed to download ${name}: ${tarball.status}`)
-    const bytes = await readTarball(tarball)
-    verifyIntegrity(bytes, metadata.integrity)
-
-    const temporary = await fs.mkdtemp(path.join(SOURCES, `${directory}-`))
-    try {
-        const archive = path.join(temporary, 'package.tgz')
-        await fs.writeFile(archive, bytes)
-        await extractPackage(archive, temporary)
-        await verifyPackage(path.join(temporary, 'package'), name, metadata.version)
-        await fs.rm(destination, { recursive: true, force: true })
-        await fs.rename(path.join(temporary, 'package'), destination)
-    } finally {
-        await fs.rm(temporary, { recursive: true, force: true })
-    }
-    return destination
-}
-
-const cdsTypes = await fetchPackage('@cap-js/cds-types', 'cds-types')
-await fetchPackage('@sap/cds-dk', 'cds-dk')
-
-// Use the package's published entry point, not a copied or rewritten declaration.
-const metadata = JSON.parse(await fs.readFile(path.join(cdsTypes, 'package.json'), 'utf8'))
+const sources = createRequire(new URL('package.json', import.meta.url))
 const configPath = path.join(TYPES, 'typedoc.json')
 const config = JSON.parse(await fs.readFile(configPath, 'utf8'))
-const entryPoints = [
-    packageEntryPoint(cdsTypes, metadata),
-    ...config.entryPoints.map(entry => path.resolve(TYPES, entry)),
-]
 
-// TypeDoc reads JavaScript/JSDoc directly; no intermediate declarations are needed.
-await fs.rm(path.resolve(TYPES, config.out), { recursive: true, force: true })
 try {
+    // npm's lockfile handles version/integrity checking and extraction. Source
+    // packages are installed separately so their lifecycle scripts stay disabled.
+    const installed = await installSources(TYPES)
+    if (installed.stdout) process.stdout.write(installed.stdout)
+    if (installed.stderr) process.stderr.write(installed.stderr)
+
+    const metadataPath = sources.resolve('@cap-js/cds-types/package.json')
+    const packageDir = path.dirname(metadataPath)
+    const metadata = JSON.parse(await fs.readFile(metadataPath, 'utf8'))
+    const declaration = path.resolve(packageDir, metadata.types ?? metadata.typings ?? 'index.d.ts')
+    const relative = path.relative(packageDir, declaration)
+    if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Typings must stay inside the package')
+
+    await fs.rm(path.resolve(TYPES, config.out), { recursive: true, force: true })
     const { stdout, stderr } = await exec(process.execPath, [
         fileURLToPath(new URL('./bin/typedoc', import.meta.resolve('typedoc/package.json'))),
         '--options', configPath,
-        '--entryPoints', ...entryPoints,
+        '--entryPoints', declaration, ...config.entryPoints.map(entry => path.resolve(TYPES, entry)),
     ], { maxBuffer: 10 * 1024 * 1024 })
     if (stdout) process.stdout.write(stdout)
     if (stderr) process.stderr.write(stderr)
