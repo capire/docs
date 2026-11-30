@@ -27,6 +27,12 @@ for TypeDoc's reference index or link directly from prose documentation. Existin
 site navigation is unchanged; no sidebar integration is added. VitePress can start
 without generated files.
 
+Guides can place `<TypeScriptReference class="ignore-header" href="/nodejs/types/..." />`
+in a section heading. The linked TS logo previews the generated signature on hover
+or keyboard focus; Escape dismisses it. The component lazily imports generated
+Markdown as a string and displays only escaped text, never rendered HTML or Vue.
+Parameter and object expansion are native TypeDoc options, not handwritten types.
+
 For unpublished changes, run `npm run types:generate:local`. This reads packages
 from `~/git/cds-types` and `~/git/cds-dk`, using their declared typings and JSDoc
 without modification. Package sources and generated output are ignored by Git.

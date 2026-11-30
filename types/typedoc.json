@@ -14,6 +14,8 @@
     "useHTMLAnchors": true,
     "anchorPrefix": "api-",
     "flattenOutputFiles": true,
+    "expandParameters": true,
+    "expandObjects": true,
     "disableSources": true,
     "skipErrorChecking": true,
     "sanitizeComments": true,

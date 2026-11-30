@@ -276,16 +276,6 @@ main .vp-doc {
   .tool::before { content: 'Tool: '; color: var(--vp-c-text-2) }
   .type::before { content: 'Type: '; color: var(--vp-c-text-2) }
   .method::before { content: 'Method: '; color: var(--vp-c-text-2) }
-  h2 a.typescript-reference {
-    display: inline-flex;
-    margin-left: 0.4em;
-    vertical-align: middle;
-    img {
-      width: 24px;
-      height: 24px;
-      display: block;
-    }
-  }
   .event::before { content: 'Event: '; color: var(--vp-c-text-2) }
   .class::before { content: 'Class: '; color: var(--vp-c-text-2) }
   .async-method::before { content: 'Method: async '; color: var(--vp-c-text-2) }

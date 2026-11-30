@@ -13,7 +13,7 @@ description: >
 
 
 
-## cds. serve (...) [![TypeScript](/logos/typescript.svg)](/nodejs/types/cds-types.package.dist.cds-types.@sap.cds.Variable.serve "TypeScript API reference"){.typescript-reference} {.method #cds-serve-}
+## cds. serve (...) <TypeScriptReference class="ignore-header" href="/nodejs/types/cds-types.package.dist.cds-types.@sap.cds.Variable.serve" /> {.method #cds-serve-}
 
 Use `cds.serve()` to construct service providers from the service definitions in corresponding CDS models.
 
