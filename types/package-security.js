@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { x } from 'tar'
 
 export async function readTarball(response) {
@@ -20,7 +20,7 @@ export function verifyIntegrity(bytes, integrity) {
     }
     const expected = Buffer.from(integrity.slice('sha512-'.length), 'base64')
     const actual = createHash('sha512').update(bytes).digest()
-    if (!timingSafeEqual(actual, expected)) throw new Error('Package integrity mismatch')
+    if (!actual.equals(expected)) throw new Error('Package integrity mismatch')
 }
 
 export async function extractPackage(archive, destination) {
