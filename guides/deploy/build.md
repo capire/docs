@@ -91,10 +91,13 @@ th { min-width: 160px; }
 Additional types may be supported by build plugin contributions.
 
 
-## Build Task Properties
+## Build Task Properties <TypeScriptReference class="ignore-header" href="/nodejs/types/cds-dk.package.lib.build.TypeAlias.Task" /> {#build-task-properties}
 
 
 Build tasks can be customized using the following properties:
+
+The TypeScript reference describes the resolved task received by build plugins,
+after the build system has applied configuration defaults.
 
 | Property  | Description                                                                                                                                                                                                                     |
 |-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

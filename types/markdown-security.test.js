@@ -46,6 +46,63 @@ test('the inert renderer also covers search and embedded paths, but leaves guide
     assert.equal(md.renderer.render([], {}, { relativePath: 'node.js/cds-serve.md' }), html)
 })
 
+test('rendered highlighting colors survive, but arbitrary CSS does not', () => {
+    const md = { renderer: { render: () => '<pre style="--shiki-light:#fff;--shiki-dark-bg:#24292e"><span style="--shiki-light:#c62739;--shiki-dark:#F97583;font-weight:bold;background-image:url(https://untrusted.example/);position:fixed;color:expression(untrustedCode())">const</span></pre>' } }
+    install(md)
+    const html = md.renderer.render([], {}, { relativePath: 'nodejs/types/model.md' })
+    assert(html.includes('--shiki-light:#c62739'))
+    assert(html.includes('--shiki-dark:#F97583'))
+    assert(!html.includes('background-image'))
+    assert(!html.includes('position:fixed'))
+    assert(!html.includes('expression('))
+    assert(!html.includes('untrusted.example'))
+})
+
+test('raw source HTML cannot supply highlighting style attributes', () => {
+    const md = { renderer: { render: tokens => tokens.map(token => token.content).join('') } }
+    install(md)
+    const html = md.renderer.render([
+        { type: 'html_block', content: '<span style="--shiki-light:#fff;position:fixed">source HTML</span>' },
+    ], {}, { relativePath: 'nodejs/types/model.md' })
+    assert(!html.includes('style='))
+})
+
+test('reference fences cannot activate live code or type-checking metadata', () => {
+    const md = { renderer: { render: tokens => tokens[0].info } }
+    install(md)
+    const token = { type: 'fence', info: 'ts twoslash live model=PrivateModel', attrs: [['v-html', 'untrustedCode()']] }
+    md.renderer.render([token], {}, { relativePath: 'nodejs/types/model.md' })
+    assert.equal(token.info, 'ts notwoslash')
+    assert.equal(token.attrs, null)
+})
+
+test('reference includes and snippets are refused before preprocessing', async () => {
+    let processed = false
+    const md = { renderAsync: async () => { processed = true; return '' }, renderer: { render: () => '' } }
+    install(md)
+    for (const source of ['<!-- @include: ../../secret.txt -->', '<<< ../../secret.txt', '> <<< ../../secret.txt']) {
+        await assert.rejects(md.renderAsync(source, { path: '/nodejs/types/model.md' }), /includes and snippets are disabled/)
+    }
+    assert.equal(processed, false)
+})
+
+test('async highlighting finishes before final sanitization', async () => {
+    const md = {
+        renderAsync: async (_source, env) => {
+            const intermediate = md.renderer.render([], {}, env)
+            assert(intermediate.includes('<!--highlight-placeholder-->'))
+            return '<pre><code><span style="--shiki-light:#c62739;position:fixed">const</span></code></pre><script>untrustedCode()</script>'
+        },
+        renderer: { render: () => '<pre><!--highlight-placeholder--><code>const</code></pre>' },
+    }
+    install(md)
+    const html = await md.renderAsync('', { relativePath: 'nodejs/types/model.md' })
+    assert(html.startsWith('<div v-pre>'))
+    assert(html.includes('--shiki-light:#c62739'))
+    assert(!html.includes('<script>'))
+    assert(!html.includes('position:fixed'))
+})
+
 test('untrusted JSDoc stays inert when TypeDoc Markdown is built by VitePress', async t => {
     const directory = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'markdown-security-'))
     t.after(() => fs.rm(directory, { recursive: true, force: true }))
@@ -84,6 +141,7 @@ writeFileSync(${JSON.stringify(sentinel)}, 'raw script executed');
 <img src="x" onerror="untrustedBrowserCode()">
 <iframe src="https://untrusted.example/"></iframe>
 <div v-html="untrustedBrowserCode()">Unsafe directive</div>
+<span style="background-image:url(https://untrusted.example/);position:fixed;color:expression(untrustedBrowserCode())">Unsafe style</span>
 <a href="java&#x73;cript:untrustedBrowserCode()">Encoded unsafe URL</a>
 <a href="data:text/html,unsafe">Unsafe data URL</a>
 <a href="//untrusted.example/">Protocol-relative URL</a>
@@ -109,6 +167,14 @@ writeFileSync(${JSON.stringify(sentinel)}, 'raw script executed');
                 if (attribute === 'href') assert(!value.startsWith('//'), 'Protocol-relative URL')
                 if (['src', 'srcdoc'].includes(attribute)) {
                     assert(!value.includes('untrusted.example'), 'Untrusted embedded frame')
+                }
+                if (attribute === 'style') {
+                    // VitePress's trusted Content wrapper uses this fixed style
+                    // outside the Markdown boundary. Source styles are separately
+                    // tested above and cannot supply positioning declarations.
+                    if (value !== 'position:relative;') {
+                        assert(!/url\(|expression\(|position:/i.test(value), `Unsafe inline CSS on ${node.name}: ${value}`)
+                    }
                 }
             }
             assert.notEqual(node.name, 'iframe')

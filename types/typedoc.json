@@ -2,8 +2,7 @@
     "$schema": "https://typedoc.org/schema.json",
     "entryPoints": [
         "./sources/cds-dk/package/lib/build/index.js",
-        "./sources/cds-dk/package/lib/build/plugins/plugin.js",
-        "./sources/cds-dk/package/lib/import/importapi.js"
+        "./sources/cds-dk/package/lib/build/plugins/plugin.js"
     ],
     "name": "CAP Node.js API",
     "out": "../nodejs/types",
@@ -16,6 +15,7 @@
     "flattenOutputFiles": true,
     "expandParameters": true,
     "expandObjects": true,
+    "useCodeBlocks": true,
     "disableSources": true,
     "skipErrorChecking": true,
     "sanitizeComments": true,

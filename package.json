@@ -7,13 +7,12 @@
     "start": "npm run docs:dev",
     "setup": "npm ci",
     "docs:dev": "vitepress dev .",
-    "docs:build": "npm run types:generate && vitepress build .",
+    "docs:build": "npm run test:types && npm run types:generate && vitepress build .",
     "docs:preview": "vitepress preview .",
     "lint": "eslint .",
-    "test": "npm run test:types && node .github/etc/blc --public",
+    "test": "node .github/etc/blc --public",
     "test:types": "node --test types/*.test.js",
-    "types:generate": "npm run test:types && node types/update-types.js",
-    "types:generate:local": "npm run test:types && node types/update-types.js --local"
+    "types:generate": "node types/update-types.js"
   },
   "author": "SAP SE (https://www.sap.com)",
   "license": "SEE LICENSE IN LICENSE",

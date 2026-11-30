@@ -5,9 +5,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-import { fileURLToPath } from 'node:url'
 import { readTarball, verifyIntegrity, extractPackage, verifyPackage, packageEntryPoint } from './package-security.js'
 
 const integrity = bytes => 'sha512-' + createHash('sha512').update(bytes).digest('base64')
@@ -54,15 +51,6 @@ test('oversized downloads are refused', async () => {
         for (let i = 0; i < 65; i++) yield chunk
     }
     await assert.rejects(readTarball({ body: body() }), /exceeds 64 MiB/)
-})
-
-test('CI cannot opt into unpinned local checkouts', async () => {
-    await assert.rejects(promisify(execFile)(process.execPath, [
-        fileURLToPath(new URL('update-types.js', import.meta.url)), '--local',
-    ], { env: { ...process.env, CI: 'true' } }), error => {
-        assert.match(error.stderr, /Local package sources are not permitted in CI/)
-        return true
-    })
 })
 
 test('extracts regular package files and verifies package identity', async t => {

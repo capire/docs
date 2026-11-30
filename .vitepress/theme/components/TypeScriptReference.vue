@@ -12,7 +12,7 @@
         class="typescript-peek" :style="position"
         @mouseenter="activate('tooltip', true)" @mouseleave="activate('tooltip', false)">
         <div class="peek-title">TypeScript signature</div>
-        <pre><code>{{ signature || 'Loading signature…' }}</code></pre>
+        <pre><code><template v-if="highlighted.length"><template v-for="(line, lineIndex) in highlighted" :key="lineIndex"><span v-for="(token, tokenIndex) in line" :key="tokenIndex" :style="highlightedTokenStyle(token, isDark)">{{ token.content }}</span><template v-if="lineIndex < highlighted.length - 1">{{ '\n' }}</template></template></template><template v-else>{{ signature || 'Loading signature…' }}</template></code></pre>
         <div class="peek-hint">Click the TS icon to open the full reference.</div>
       </div>
     </Teleport>
@@ -21,8 +21,10 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
-import { useRoute, withBase } from 'vitepress'
+import { useData, useRoute, withBase } from 'vitepress'
+import type { ThemedToken } from 'shiki'
 import { signatureFromMarkdown, typeReferenceFilename } from '../../lib/type-signature.js'
+import { highlightedTokenStyle } from '../../lib/type-highlighting.js'
 
 const props = defineProps<{ href: string }>()
 // Lazy raw imports work in both dev and static builds. Markdown is loaded as a
@@ -33,6 +35,8 @@ const tooltip = ref<HTMLElement>()
 const tooltipId = useId()
 const visible = ref(false)
 const signature = ref('')
+const highlighted = ref<ThemedToken[][]>([])
+const { isDark } = useData()
 const active = reactive({ icon: false, focus: false, tooltip: false })
 const position = ref({ left: '0px', top: '0px' })
 let hideTimer: ReturnType<typeof setTimeout> | undefined
@@ -54,17 +58,32 @@ async function open() {
   reposition()
   if (loading || signature.value) return
   loading = true
+  const requestedHref = props.href
   try {
-    const name = typeReferenceFilename(props.href)
+    const name = typeReferenceFilename(requestedHref)
     const load = name ? documents[`../../../nodejs/types/${name}`] : undefined
     const markdown = load ? await load() as string : ''
-    signature.value = signatureFromMarkdown(markdown) || 'No compact signature available. Open the full reference for details.'
+    if (requestedHref !== props.href) return
+    const code = signatureFromMarkdown(markdown)
+    signature.value = code || 'No compact signature available. Open the full reference for details.'
+    if (code) {
+      try {
+        const { default: highlighter } = await import('./cds-playground/highlighter.js')
+        const { tokens } = highlighter.codeToTokens(code, {
+          lang: 'typescript', themes: { light: 'github-light', dark: 'github-dark' },
+        })
+        if (signature.value === code && requestedHref === props.href) highlighted.value = tokens
+      } catch {
+        // Keep the plain-text signature if highlighting cannot load.
+      }
+    }
   } catch {
-    signature.value = 'Preview unavailable. Open the full reference for details.'
+    if (requestedHref === props.href) signature.value = 'Preview unavailable. Open the full reference for details.'
   } finally {
     loading = false
     await nextTick()
     reposition()
+    if (requestedHref !== props.href && visible.value) void open()
   }
 }
 
@@ -83,7 +102,7 @@ function close() {
 
 const route = useRoute()
 watch(() => route.path, close)
-watch(() => props.href, () => { signature.value = ''; close() })
+watch(() => props.href, () => { signature.value = ''; highlighted.value = []; close() })
 onMounted(() => {
   window.addEventListener('resize', reposition)
   window.addEventListener('scroll', reposition, true)

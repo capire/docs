@@ -1,6 +1,10 @@
 // Presentation only: read TypeDoc's first declaration, never interpret it as code.
 export function signatureFromMarkdown(markdown) {
-    const block = markdown.replace(/\r\n/g, '\n').match(/^((?:>[^\n]*(?:\n|$))+)/m)?.[1]
+    const source = markdown.replace(/\r\n/g, '\n')
+    const fenced = source.match(/^(`{3,}|~{3,})(?:ts|typescript)[^\n]*\n([\s\S]*?)^\1[ \t]*(?:\n|$)/m)
+    // Fenced declarations are already TypeScript: preserve their literal syntax.
+    if (fenced) return fenced[2].trim()
+    const block = source.match(/^((?:>[^\n]*(?:\n|$))+)/m)?.[1]
     if (!block) return null
     return block
         .replace(/^>\s?/gm, '')

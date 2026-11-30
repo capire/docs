@@ -10,5 +10,9 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["sources/**/*.d.ts", "sources/cds-dk/package/lib/**/*.js"]
+  "include": [
+    "sources/cds-types/package/**/*.d.ts",
+    "sources/cds-dk/package/lib/build/index.js",
+    "sources/cds-dk/package/lib/build/plugins/plugin.js"
+  ]
 }
