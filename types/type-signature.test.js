@@ -22,6 +22,15 @@ test('fenced TypeScript declarations preserve their literal syntax', () => {
     assert.equal(signatureFromMarkdown(`~~~~typescript\n${code}\n~~~~\n`), code)
 })
 
+test('method previews select the linked anchor instead of the first declaration', () => {
+    const source = '<a id="api-at"></a>\n\n### at()\n\n```ts\nat(path: string): Fluent;\n```\n\n<a id="api-from"></a>\n\n### from()\n\n```ts\nfrom(model: CSN): Fluent;\n```\n'
+    assert.equal(signatureFromMarkdown(source, 'api-from'), 'from(model: CSN): Fluent;')
+    assert.equal(signatureFromMarkdown(source, 'api-at'), 'at(path: string): Fluent;')
+    assert.equal(signatureFromMarkdown(source, 'api-missing'), null)
+    assert.equal(signatureFromMarkdown(source, '%zz'), null)
+    assert.equal(signatureFromMarkdown('<a id="api-empty"></a>\n\n' + source, 'api-empty'), null)
+})
+
 test('popup highlighting uses escaped tokens and theme colors, not HTML', async () => {
     const code = 'const value = "<script>untrustedCode()</script>{{ untrustedCode() }}"'
     const { tokens } = await codeToTokens(code, {

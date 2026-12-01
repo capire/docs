@@ -64,7 +64,7 @@ async function open() {
     const load = name ? documents[`../../../nodejs/types/${name}`] : undefined
     const markdown = load ? await load() as string : ''
     if (requestedHref !== props.href) return
-    const code = signatureFromMarkdown(markdown)
+    const code = signatureFromMarkdown(markdown, requestedHref.split('#')[1])
     signature.value = code || 'No compact signature available. Open the full reference for details.'
     if (code) {
       try {

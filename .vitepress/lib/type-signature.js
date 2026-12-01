@@ -1,6 +1,15 @@
 // Presentation only: read TypeDoc's first declaration, never interpret it as code.
-export function signatureFromMarkdown(markdown) {
-    const source = markdown.replace(/\r\n/g, '\n')
+export function signatureFromMarkdown(markdown, anchor) {
+    let source = markdown.replace(/\r\n/g, '\n')
+    if (anchor) {
+        try { anchor = decodeURIComponent(anchor) } catch { return null }
+        const marker = `<a id="${anchor}"></a>`
+        const start = source.indexOf(marker)
+        if (start < 0) return null
+        source = source.slice(start + marker.length)
+        const end = source.indexOf('\n<a id=')
+        if (end >= 0) source = source.slice(0, end)
+    }
     const fenced = source.match(/^(`{3,}|~{3,})(?:ts|typescript)[^\n]*\n([\s\S]*?)^\1[ \t]*(?:\n|$)/m)
     // Fenced declarations are already TypeScript: preserve their literal syntax.
     if (fenced) return fenced[2].trim()
