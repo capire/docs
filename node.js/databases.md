@@ -24,7 +24,7 @@ In case of database services this actually starts the transaction by acquiring a
 This method is called automatically by the framework on the first query, so **you never have to call it** in application coding. There are only very rare cases where you'd want to do so, for example to reuse a `tx` object to start subsequent physical transactions after a former `commit` or `rollback`. But this is not considered good practice.
 
 
-## cds.DatabaseService — Consumption {#databaseservice-consumption }
+## cds.DatabaseService — Consumption 
 ###### databaseservice-consumption
 
 
@@ -53,7 +53,7 @@ Instead of opening and closing a database connection for every request, we use a
 
 The following parameters are provided in the pool configuration:
 
-- _acquireTimeoutMillis_: The parameter specifies how much time it is allowed to wait an existing connection is fetched from the pool or a new connection is established.
+- _acquireTimeoutMillis_: Specifies how long to wait for an existing connection to be fetched from the pool or for a new connection to be established.
 - _evictionRunIntervalMillis_: The parameter specifies how often to run eviction checks. In case of 0 the check is not run.
 - _min_: Minimum number of database connections to keep in pool at any given time.
   ::: warning

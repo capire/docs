@@ -191,6 +191,8 @@ In the CDS model, some of the user properties can be referenced in annotations o
 | Attribute                     | `$user.<attribute>` | [@restrict](./authorization#user-attrs) |
 | Role                          | `<role>`            | [@requires](./authorization#requires) and [@restrict.to](./authorization#restrict-annotation) |
 
+[See how `$user` is mapped from request claims.](#reflection){.learn-more}
+
 ### Tracing { #user-tracing }
 
 To track down issues during development, it can help to trace the properties of the request user to the application log.
@@ -1016,21 +1018,13 @@ In particular, the following happens automatically behind-the-scenes upon build:
 
 Derive scopes, attributes, and role templates from the CDS model:
 
-<div class="impl java">
+::: code-group
 
 ```sh
 cds add xsuaa
 ```
 
-</div>
-
-<div class="impl node">
-
-```sh
-cds add xsuaa --for production
-```
-
-</div>
+:::
 
 This generates an _xs-security.json_ file:
 
