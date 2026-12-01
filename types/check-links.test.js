@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { createMarkdownRenderer } from 'vitepress'
+import { checkTypeLinks, collectLinks } from './check-links.js'
+
+test('collects Markdown, reference-style, and static component links, not examples or comments', async () => {
+    const md = await createMarkdownRenderer(process.cwd())
+    const source = `# Guide
+[direct](/nodejs/types/Function.one)
+
+[reference][types]
+
+[types]: /nodejs/types/Function.two
+
+## Method <TypeScriptReference href="/nodejs/types/Function.three#api-call" />
+
+<a href='/docs/nodejs/types/Function.four.html'>Reference</a>
+
+<!-- <a href="/nodejs/types/comment">ignored</a> -->
+
+\`[inline](/nodejs/types/example)\`
+
+\`\`\`md
+[example](/nodejs/types/example)
+<TypeScriptReference href="/nodejs/types/example" />
+\`\`\`
+
+    [indented](/nodejs/types/example)
+`
+    assert.deepEqual(collectLinks(source, md), [
+        { href: '/nodejs/types/Function.one', line: 2 },
+        { href: '/nodejs/types/Function.two', line: 4 },
+        { href: '/nodejs/types/Function.three#api-call', line: 8 },
+        { href: '/docs/nodejs/types/Function.four.html', line: 10 },
+    ])
+})
+
+test('checks all published guides, rewritten routes, relative links, obsolete pages, and API anchors', async t => {
+    const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'type-links-'))
+    t.after(() => fs.rm(root, { recursive: true, force: true }))
+    const files = {
+        '@external/guides/unlisted.md': `[valid](../nodejs/types/Function.serve.md)
+[base](/docs/nodejs/types/Function.serve.html?view=full)
+[canonical](https://cap.cloud.sap/docs/nodejs/types/Function.serve)
+<TypeScriptReference href="/nodejs/types/Function.serve#api-call" />
+[old](/nodejs/types/cds-dk.package.lib.build.Class.Plugin)
+[legacy](/types/out/Function.serve)
+[missing anchor](/nodejs/types/Function.serve#api-missing)
+[other site](https://example.com/nodejs/types/not-local)
+`,
+        '@external/nodejs/types/Function.serve.md': '# serve\n\n<a id="api-call"></a>\n',
+        '@external/nodejs/types/index.md': '# API\n',
+        '@external/guides/index.md': '[relative](../nodejs/types/)\n',
+        '@external/index.md': '[relative](./nodejs/types/)\n',
+        '@external/guides/hidden.md': '[hidden](/nodejs/types/missing)\n',
+    }
+    for (const [file, content] of Object.entries(files)) {
+        await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true })
+        await fs.writeFile(path.join(root, file), content)
+    }
+    const pages = Object.keys(files).filter(file => !file.endsWith('/hidden.md'))
+    const config = {
+        srcDir: root, pages: [...pages, 'generated-guide.md'], site: { base: '/docs/' },
+        dynamicRoutes: [{ path: 'generated-guide.md', content: '[API](/nodejs/types/Function.serve)\n' }],
+        rewrites: { map: Object.fromEntries(pages.map(file => [file, file.replace('@external/', '')])) },
+    }
+    const md = await createMarkdownRenderer(root)
+    const result = await checkTypeLinks(config, md)
+    assert.equal(result.references.length, 10)
+    assert.deepEqual(result.errors.map(({ line, href, reason }) => ({ line, href, reason })), [
+        { line: 5, href: '/nodejs/types/cds-dk.package.lib.build.Class.Plugin', reason: '404: no published page' },
+        { line: 6, href: '/types/out/Function.serve', reason: '404: no published page' },
+        { line: 7, href: '/nodejs/types/Function.serve#api-missing', reason: 'missing API anchor' },
+    ])
+    assert(result.errors.every(error => error.file === '@external/guides/unlisted.md'))
+})
+
+test('CLI reports source locations and exits unsuccessfully for a missing page', async t => {
+    const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'type-links-cli-'))
+    t.after(() => fs.rm(root, { recursive: true, force: true }))
+    await fs.mkdir(path.join(root, 'guides'))
+    await fs.writeFile(path.join(root, 'guides/unlisted.md'), '# Unlisted\n\n[stale](/nodejs/types/Variable.serve)\n')
+    await assert.rejects(promisify(execFile)(process.execPath, [fileURLToPath(new URL('check-links.js', import.meta.url)), root]), error => {
+        assert.equal(error.code, 1)
+        assert.match(error.stderr, /guides\/unlisted\.md:3: 404: no published page: \/nodejs\/types\/Variable\.serve/)
+        assert.match(error.stdout, /Checked 1 guide links to type references; 1 broken/)
+        return true
+    })
+})

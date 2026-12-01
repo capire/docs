@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "node .github/etc/blc --public",
     "test:types": "node --test types/*.test.js",
-    "types:generate": "node types/update-types.js"
+    "types:generate": "node types/update-types.js",
+    "types:check-links": "node types/check-links.js"
   },
   "author": "SAP SE (https://www.sap.com)",
   "license": "SEE LICENSE IN LICENSE",

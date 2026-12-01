@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { installSources } from './install-sources.js'
+import { reportTypeLinks } from './check-links.js'
 
 const exec = promisify(execFile)
 const TYPES = fileURLToPath(new URL('.', import.meta.url))
@@ -34,7 +35,9 @@ try {
     ], { maxBuffer: 10 * 1024 * 1024 })
     if (stdout) process.stdout.write(stdout)
     if (stderr) process.stderr.write(stderr)
+    await reportTypeLinks(path.dirname(TYPES))
 } catch (error) {
+    console.error(error.message) // eslint-disable-line no-console
     if (error.stdout) process.stdout.write(error.stdout)
     if (error.stderr) process.stderr.write(error.stderr)
     process.exit(error.code ?? 1)
