@@ -806,7 +806,7 @@ mbt build -t gen --mtar mta.tar -e less.mtaext
 
 ### Why are my shutdown handlers not called? { #shutdown-handlers }
 
-When using `npm start`, an [npm issue](https://github.com/npm/cli/issues/6684) may prevent `SIGTERM` from reaching Node.js, so [shutdown handlers](../node.js/cds-server#shutdown) do not run.
+When using `npm start`, an [npm issue](https://github.com/npm/cli/issues/6684) may prevent `SIGTERM` from reaching Node.js, so [`cds.on('shutdown', ...)`](../node.js/cds-server#shutdown) handlers do not run.
 
 For Cloud Foundry, set the start script in _package.json_:
 
