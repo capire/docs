@@ -818,7 +818,7 @@ For Cloud Foundry, set the start script in _package.json_:
 }
 ```
 
-`exec` replaces the Unix shell with CAP. Default Windows npm scripts do not support it.
+`exec` replaces the intermediate shell with the CAP process. Use it only for Unix start scripts, as default Windows npm scripts do not support `exec`.
 
 ### How do I get logs from my application in Cloud Foundry? { #cflogs-recent}
 
