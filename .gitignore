@@ -7,4 +7,3 @@ dist/
 .idea
 *.iml
 .claude/
-nodejs/types/

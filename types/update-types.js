@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { installSources } from './install-sources.js'
 import { reportTypeLinks } from './check-links.js'
+import { writeGeneratedState } from './generated-state.js'
 
 const exec = promisify(execFile)
 const TYPES = fileURLToPath(new URL('.', import.meta.url))
@@ -36,6 +37,7 @@ try {
     if (stdout) process.stdout.write(stdout)
     if (stderr) process.stderr.write(stderr)
     await reportTypeLinks(path.dirname(TYPES))
+    await writeGeneratedState(path.dirname(TYPES))
 } catch (error) {
     console.error(error.message) // eslint-disable-line no-console
     if (error.stdout) process.stdout.write(error.stdout)
