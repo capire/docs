@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '23 6 * * 1' # Mondays, 06:23 UTC
   workflow_dispatch:
+    inputs:
+      cooldown_days:
+        description: 'Minimum release age in days (0 allows immediate updates)'
+        type: number
+        default: 3
+        required: true
 
 permissions:
   contents: read
@@ -31,10 +37,16 @@ jobs:
           node-version: 24
       - name: Update pinned source packages from the registry
         id: sources
+        env:
+          # Dispatch inputs here are strings, so an explicit "0" is preserved.
+          COOLDOWN_DAYS: ${{ github.event.inputs.cooldown_days || '3' }}
         run: |
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs'
           import { execFileSync } from 'node:child_process'
+          const cooldownDays = Number(process.env.COOLDOWN_DAYS)
+          if (!Number.isFinite(cooldownDays) || cooldownDays < 0) throw new Error('cooldown_days must be a non-negative number')
+          const cooldownMs = cooldownDays * 24 * 60 * 60 * 1000
           const { dependencies } = JSON.parse(readFileSync('.github/types/package.json', 'utf8'))
           const packages = []
           for (const name of Object.keys(dependencies).sort()) {
@@ -42,7 +54,19 @@ jobs:
               cwd: '.github/types', encoding: 'utf8',
             }))
             if (typeof latest !== 'string' || !latest) throw new Error(`No latest version for ${name}`)
-            if (latest !== dependencies[name]) packages.push(`${name}@${latest}`)
+            if (latest === dependencies[name]) continue
+            if (cooldownMs > 0) {
+              const times = JSON.parse(execFileSync('npm', ['view', name, 'time', '--json'], {
+                cwd: '.github/types', encoding: 'utf8',
+              }))
+              const published = Date.parse(times[latest])
+              if (!Number.isFinite(published)) throw new Error(`Missing publication timestamp for ${name}@${latest}`)
+              if (Date.now() - published < cooldownMs) {
+                console.log(`Skipping ${name}@${latest}: release is less than ${cooldownDays} days old`)
+                continue
+              }
+            }
+            packages.push(`${name}@${latest}`)
           }
           if (packages.length) execFileSync('npm', [
             'install', '--prefix', '.github/types', '--ignore-scripts', '--workspaces=false',
@@ -81,6 +105,8 @@ jobs:
           body: |
             Updates the pinned source packages to their latest registry releases,
             together with generated Markdown and its freshness manifest.
+
+            Minimum release age: ${{ github.event.inputs.cooldown_days || '3' }} days.
 
             Generated with `npm run types:generate` and validated with
             `npm run docs:build`, including freshness and guide-link checks.
