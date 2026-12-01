@@ -6,7 +6,7 @@
     ],
     "name": "CAP Node.js API",
     "out": "../nodejs/types",
-    "plugin": ["typedoc-plugin-markdown", "./typedoc-security.js", "./function-variables.js"],
+    "plugin": ["typedoc-plugin-markdown", "./typedoc-security.js", "./transform/function-variables.js"],
     "tsconfig": "./tsconfig.json",
     "basePath": "./node_modules",
     "entryFileName": "index.md",
