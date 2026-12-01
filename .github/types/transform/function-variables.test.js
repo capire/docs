@@ -29,7 +29,7 @@ export declare function usesLambda(value: typeof lambda): number;
     await fs.writeFile(source, code)
     const tsconfig = path.join(directory, 'tsconfig.json')
     await fs.writeFile(tsconfig, JSON.stringify({ files: [source], compilerOptions: { target: 'esnext', skipLibCheck: true } }))
-    const configURL = new URL('typedoc.json', import.meta.url)
+    const configURL = new URL('../typedoc.json', import.meta.url)
     const config = JSON.parse(await fs.readFile(configURL, 'utf8'))
     const out = path.join(directory, 'out')
     const options = path.join(directory, 'typedoc.json')

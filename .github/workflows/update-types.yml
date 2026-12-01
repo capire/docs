@@ -1,0 +1,88 @@
+name: Update type references
+
+on:
+  schedule:
+    - cron: '23 6 * * 1' # Mondays, 06:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-type-references
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # Only execute trusted default-branch code, including for manual runs.
+      - name: Checkout default branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Update pinned source packages from the registry
+        id: sources
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs'
+          import { execFileSync } from 'node:child_process'
+          const { dependencies } = JSON.parse(readFileSync('.github/types/package.json', 'utf8'))
+          const packages = []
+          for (const name of Object.keys(dependencies).sort()) {
+            const latest = JSON.parse(execFileSync('npm', ['view', name, 'dist-tags.latest', '--json'], {
+              cwd: '.github/types', encoding: 'utf8',
+            }))
+            if (typeof latest !== 'string' || !latest) throw new Error(`No latest version for ${name}`)
+            if (latest !== dependencies[name]) packages.push(`${name}@${latest}`)
+          }
+          if (packages.length) execFileSync('npm', [
+            'install', '--prefix', '.github/types', '--ignore-scripts', '--workspaces=false',
+            '--save-exact', '--no-audit', '--no-fund', ...packages,
+          ], { stdio: 'inherit' })
+          JS
+          if git diff --quiet -- .github/types/package.json .github/types/package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install documentation tooling
+        if: steps.sources.outputs.changed == 'true'
+        run: npm ci
+      - name: Generate references and metadata
+        if: steps.sources.outputs.changed == 'true'
+        run: npm run types:generate
+      - name: Validate generated update
+        if: steps.sources.outputs.changed == 'true'
+        run: npm run docs:build
+      - name: Open or update the type-reference PR
+        if: steps.sources.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          # Optional fine-grained bot token enables normal PR CI triggers.
+          # GITHUB_TOKEN-created PRs do not trigger pull_request workflows.
+          token: ${{ secrets.TYPES_UPDATE_TOKEN || github.token }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: automation/type-references
+          add-paths: |
+            .github/types/package.json
+            .github/types/package-lock.json
+            nodejs/types/
+          commit-message: 'Update source packages and generated type references'
+          title: 'Update type references'
+          body: |
+            Updates the pinned source packages to their latest registry releases,
+            together with generated Markdown and its freshness manifest.
+
+            Generated with `npm run types:generate` and validated with
+            `npm run docs:build`, including freshness and guide-link checks.
+
+            This workflow reuses one update PR. Please review API changes before merging.

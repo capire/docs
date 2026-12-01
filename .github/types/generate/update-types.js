@@ -5,12 +5,13 @@ import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { installSources } from './install-sources.js'
-import { reportTypeLinks } from './check-links.js'
-import { writeGeneratedState } from './generated-state.js'
+import { reportTypeLinks } from '../check/check-links.js'
+import { writeGeneratedState } from '../check/generated-state.js'
 
 const exec = promisify(execFile)
-const TYPES = fileURLToPath(new URL('.', import.meta.url))
-const sources = createRequire(new URL('package.json', import.meta.url))
+const TYPES = fileURLToPath(new URL('..', import.meta.url))
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
+const sources = createRequire(new URL('../package.json', import.meta.url))
 const configPath = path.join(TYPES, 'typedoc.json')
 const config = JSON.parse(await fs.readFile(configPath, 'utf8'))
 
@@ -36,8 +37,8 @@ try {
     ], { maxBuffer: 10 * 1024 * 1024 })
     if (stdout) process.stdout.write(stdout)
     if (stderr) process.stderr.write(stderr)
-    await reportTypeLinks(path.dirname(TYPES))
-    await writeGeneratedState(path.dirname(TYPES))
+    await reportTypeLinks(ROOT)
+    await writeGeneratedState(ROOT)
 } catch (error) {
     console.error(error.message) // eslint-disable-line no-console
     if (error.stdout) process.stdout.write(error.stdout)

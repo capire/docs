@@ -11,10 +11,10 @@
     "docs:preview": "vitepress preview .",
     "lint": "eslint .",
     "test": "node .github/etc/blc --public",
-    "test:types": "node --test types/*.test.js",
-    "types:generate": "node types/update-types.js",
-    "types:check": "node types/generated-state.js && npm run types:check-links",
-    "types:check-links": "node types/check-links.js"
+    "test:types": "node --test .github/types/*/*.test.js",
+    "types:generate": "node .github/types/generate/update-types.js",
+    "types:check": "node .github/types/check/generated-state.js && npm run types:check-links",
+    "types:check-links": "node .github/types/check/check-links.js"
   },
   "author": "SAP SE (https://www.sap.com)",
   "license": "SEE LICENSE IN LICENSE",

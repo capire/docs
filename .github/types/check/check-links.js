@@ -123,7 +123,7 @@ export async function reportTypeLinks(root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try {
-        await reportTypeLinks(path.resolve(process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url))))
+        await reportTypeLinks(path.resolve(process.argv[2] ?? fileURLToPath(new URL('../../..', import.meta.url))))
     } catch (error) {
         console.error(error.message) // eslint-disable-line no-console
         process.exitCode = 1

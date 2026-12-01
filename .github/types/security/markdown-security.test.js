@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { build } from 'vitepress'
 import { parseDocument } from 'htmlparser2'
-import { install } from '../.vitepress/lib/md-api-reference.js'
+import { install } from '../../../.vitepress/lib/md-api-reference.js'
 
 const exec = promisify(execFile)
 
@@ -17,7 +17,7 @@ async function convert(directory, source) {
     await fs.writeFile(tsconfig, JSON.stringify({ files: [path.basename(source)], compilerOptions: { skipLibCheck: true } }))
     const root = path.join(directory, 'docs')
     const docs = path.join(root, 'nodejs/types')
-    const configPath = new URL('typedoc.json', import.meta.url)
+    const configPath = new URL('../typedoc.json', import.meta.url)
     const config = JSON.parse(await fs.readFile(configPath, 'utf8'))
     const plugin = config.plugin.map(name => name.startsWith('.') ? fileURLToPath(new URL(name, configPath)) : name)
     const options = path.join(directory, 'typedoc.json')
@@ -150,7 +150,7 @@ writeFileSync(${JSON.stringify(sentinel)}, 'raw script executed');
 {{ (() => { throw new Error('RAW_INTERPOLATION_EXECUTED') })() }}
 `)
     await fs.mkdir(path.join(root, '.vitepress'), { recursive: true })
-    const sharedConfig = fileURLToPath(new URL('../.vitepress/config.js', import.meta.url))
+    const sharedConfig = fileURLToPath(new URL('../../../.vitepress/config.js', import.meta.url))
     await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `import shared from ${JSON.stringify(sharedConfig)}; export default { markdown: shared.markdown }`)
     await build(root, { outDir: path.join(directory, 'site') })
     await assert.rejects(fs.access(sentinel), { code: 'ENOENT' })

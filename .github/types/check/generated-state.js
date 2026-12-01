@@ -27,7 +27,7 @@ async function digest(root, files) {
 }
 
 export async function generatedState(root) {
-    const types = path.join(root, 'types')
+    const types = path.join(root, '.github/types')
     const declared = JSON.parse(await fs.readFile(path.join(types, 'package.json'), 'utf8')).dependencies
     const locked = JSON.parse(await fs.readFile(path.join(types, 'package-lock.json'), 'utf8')).packages
     const versions = {}
@@ -80,7 +80,7 @@ export async function checkGeneratedState(root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try {
-        await checkGeneratedState(fileURLToPath(new URL('..', import.meta.url)))
+        await checkGeneratedState(fileURLToPath(new URL('../../..', import.meta.url)))
         console.log('Committed type references match their source versions and generation inputs.') // eslint-disable-line no-console
     } catch (error) {
         console.error(error.message) // eslint-disable-line no-console

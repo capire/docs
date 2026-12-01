@@ -5,8 +5,8 @@
         "./node_modules/@sap/cds-dk/lib/build/plugins/plugin.js"
     ],
     "name": "CAP Node.js API",
-    "out": "../nodejs/types",
-    "plugin": ["typedoc-plugin-markdown", "./typedoc-security.js", "./transform/function-variables.js"],
+    "out": "../../nodejs/types",
+    "plugin": ["typedoc-plugin-markdown", "./security/typedoc-security.js", "./transform/function-variables.js"],
     "tsconfig": "./tsconfig.json",
     "basePath": "./node_modules",
     "entryFileName": "index.md",

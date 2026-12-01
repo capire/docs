@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { install, signatureFromMarkdown, typeReferenceFilename } from '../.vitepress/lib/type-signature.js'
-import { highlightedTokenStyle } from '../.vitepress/lib/type-highlighting.js'
+import { install, signatureFromMarkdown, typeReferenceFilename } from '../../../.vitepress/lib/type-signature.js'
+import { highlightedTokenStyle } from '../../../.vitepress/lib/type-highlighting.js'
 import { codeToTokens } from 'shiki'
 
 test('preview reads TypeDoc signatures without maintaining declaration copies', () => {
