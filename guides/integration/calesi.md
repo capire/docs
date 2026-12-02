@@ -846,13 +846,12 @@ While everything just works nicely when mocked in-process and with a shared in-m
 
 ## Integration Logic
 
-This chapter walks you through the typical use cases and solution patterns that you should be aware of when implementing required integration logic. The following sections do that on the example of [CAP Node.js SDK](../../node.js/); the same principles and patterns apply to CAP Java, as documented in the [CAP Java SDK](../../java/) reference documentation.
-
+This chapter covers common integration use cases and shows how to implement them using the CAP Node.js SDK. The same principles and solution patterns apply to CAP Java. For Java implementation details, see the CAP Java SDK reference documentation.
 
 
 ### Connecting to Remote Services
 
-It all starts with connecting to remote services, which we do like that in the xtravels project:
+Start by connecting to remote services, as shown in this example from the xtravels project.
 
 ::: code-group
 
@@ -863,11 +862,10 @@ const xflights = await cds.connect.to ('sap.capire.flights.FlightsService')
 
 :::
 
-The `cds.connect.to(<service>)` function used here is the single common way to address service instances. It's used for and works the same way for both, local as well as remote services:
+The `cds.connect.to(<service>)` function provides a common API for accessing both local and remote services.
 
-- for **local** services, it returns the local service providers – that is, instances of [`cds.ApplicationService`](../../node.js/app-services), or your application-specific subclasses thereof.
-
-- for **remote** services, it returns a remote service proxy – that is, instances of [`cds.RemoteService`](../../node.js/remote-services), generically constructed by the client libs.
+- For local services, it returns the service provider, an instance of [`cds.ApplicationService`](../../node.js/app-services) or an application-specific subclass.
+- For remote services, it returns a service proxy, an instance of [`cds.RemoteService`](../../node.js/remote-services) created by the client libraries.
 
 ![Diagram illustrating CAP-level service integration showing two scenarios: Local services where Consumer connects to Service via CQL, and Remote services where Consumer connects to Proxy via CQL, Proxy connects to Protocol Adapter via OData, and Protocol Adapter connects to Service via CQL.
 ](assets/remoting.drawio.svg)
