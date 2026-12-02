@@ -194,17 +194,14 @@ This approach uses the **managed App Router** provided by SAP Fiori Launchpad â€
 
 <br>
 
-You might also use a custom App Router setup without SAP BTP Cloud Portal service:
+To deploy your own App Router with the HTML5 Application Repository:
 
 ```sh
-cds add approuter
+cds add html5-repo approuter
 ```
 [Learn more about the SAP BTP Application Router.](https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/01c5f9ba7d6847aaaf069d153b981b51.html?locale=en-US){.learn-more}
-<br>
-However, in this case, you need to create symlinks from your _app_ folders to make them visible to the deployed App Router.
-The [samples _modulith_](https://github.com/capire/samples) project uses this setup for serving a static _index.html_ consuming Vue.js via CDN.
 
-[Find the symlink directory in the App Router's _resources_ folder](https://github.com/capire/samples/tree/main/.deploy/app-router/resources){.learn-more}
+Each UI has its own _xs-app.json_ in the repository. The App Router uses it for requests to that app and its central _xs-app.json_ for backend requests.
 :::
 
 ### 6. Optional: Multitenancy { #add-multitenancy }
