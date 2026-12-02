@@ -1,14 +1,11 @@
 ---
-
-label: MTX Reference
-synopsis: >
+description: >
   API reference for multitenancy and extensibility.
-status: released
 ---
 
 # MTX Services Reference
 
-{{$frontmatter?.synopsis}}
+{{$frontmatter?.description}}
 
 <style scoped lang="scss">
   h3 code + em { color: #666; font-weight: normal; }
@@ -1379,6 +1376,8 @@ Content-Type: application/json
 }
 ```
 
+When upgrading all tenants with `"tenants": ["*"]`, only tenants with status `SUBSCRIBED` are included. Tenants with failed unsubscriptions are skipped.
+
 ### GET `tenant/<tenant>` {#get-tenant}
 
 Returns tenant-specific metadata if `<tenant>` is set, and a list of all tenants' metadata if omitted.
@@ -1386,6 +1385,14 @@ Returns tenant-specific metadata if `<tenant>` is set, and a list of all tenants
 | Parameters |  Description                                                |
 | ---------------- | ----------------------------------------------------------- |
 | `tenant`         | A string identifying the tenant.                            |
+
+The response reports the tenant's `status`:
+
+| Status | Description |
+| ------ | ----------- |
+| `SUBSCRIBED` | The tenant is subscribed. |
+| `UNSUBSCRIBING` | Tenant unsubscription is in progress. |
+| `UNSUBSCRIPTION_FAILED` | The latest unsubscription attempt failed. |
 
 #### Example Usage {#example-tenant-metadata}
 
@@ -1405,6 +1412,7 @@ Content-Type: application/json
     "subscribedSubdomain": "subdomain-1",
     "subscriptionAppName": "app-1",
     "subscribedSubaccountId": "subaccount-1",
+    "status": "SUBSCRIBED",
     "createdAt": "2023-11-10T14:36:22.639Z",
     "modifiedAt": "2023-13-10T15:16:22.802Z"
 }
@@ -1429,6 +1437,7 @@ Content-Type: application/json
     "subscribedSubdomain": "subdomain-1",
     "subscriptionAppName": "app-1",
     "subscribedSubaccountId": "subaccount-1",
+    "status": "SUBSCRIBED",
     "createdAt": "2023-11-10T14:36:22.639Z",
     "modifiedAt": "2023-13-10T15:16:22.802Z"
   },
@@ -1438,6 +1447,7 @@ Content-Type: application/json
     "subscribedSubdomain": "subdomain-2",
     "subscriptionAppName": "app-2",
     "subscribedSubaccountId": "subaccount-2",
+    "status": "SUBSCRIBED",
     "createdAt": "2023-11-11T14:36:22.639Z",
     "modifiedAt": "2023-11-12T12:14:45.452Z"
   }
@@ -1595,7 +1605,56 @@ The response is similar to the following:
 
 The job and task status can take on the values `QUEUED`, `RUNNING`, `FINISHED` and `FAILED`.
 
+<span id="jobworkers" />
+
 <span id="sms-provisioning-service" />
+
+## About technical Tenant `t0`
+
+`t0` is a technical tenant used by `@sap/cds-mtxs`. It is a dedicated database container that stores operational metadata. The application's domain model is **not** deployed to `t0`.
+
+#### What `t0` stores
+
+| Entity | Purpose |
+|--------|---------|
+| `cds.xt.Tenants` | Registry of all subscribed tenants with their metadata, schema info, and version |
+| `cds.xt.Jobs` | Async job state for operations like `subscribe`, `upgrade`, `extend` |
+| `cds.xt.Tasks` | Individual tasks within a job (one per tenant per operation) |
+
+
+#### Lifecycle of `t0`
+
+The `t0` tenant is automatically created or updated at startup of the MTX sidecar.
+
+##### Schema evolution
+
+Each startup checks if `t0` needs redeployment. If the schema is up-to-date, no action is taken.
+
+##### Special constraints for `t0`
+
+- Never uses `hana_tenant_id` from subscription parameters for [SAP HANA TMS v2](./index#sap-hana-tms-v2)
+- Never applies `dataEncryption`
+- Never applies the application's `cdsc` compiler options
+
+
+#### Configuring a different Tenant Name for `t0`
+
+The default tenant name is `'t0'`. It can be customized via configuration <Config label="cds.env.requires.multitenancy.t0" keyDelim="/">cds/requires/multitenancy/t0</Config> or environment variable `CDS_REQUIRES_MULTITENANCY_T0=my-custom-t0`.
+
+This is useful for scenarios where the `'t0'` name must vary per deployment (e.g., when multiple apps share the same Service Manager instance and need distinct `t0` containers).
+
+#### Default `database_id` and `lazyT0`
+
+By default, `t0` is created on server startup without an explicit `database_id`. This means it uses the Service Manager's default (primary) HANA database associated with the service instance or the database that is configured for the <Config label="DeploymentService" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/create/database_id</Config>
+
+[Learn more about DeploymentService configuration.](./mtxs.md#deployment-config){.learn-more}
+
+##### `lazyT0` configuration
+
+The creation of the `t0` tenant can be deferred using configuration <Config label="lazyT0" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/lazyT0</Config>.
+
+With that, the `t0` tenant is only created together with the first subscription. Before the first tenant is subscribed, `t0` is created with the same onboarding parameters (including `database_id`) as the subscribing tenant. This can be useful if the `database_id` is not known when deploying the MTX sidecar.
+
 
 ## [Old MTX Reference](old-mtx-apis) {.toc-redirect}
 

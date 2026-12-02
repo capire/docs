@@ -1,6 +1,7 @@
 ---
+description: >
+  How to declare and serve localized data, automatically fetching translations matching a user's preferred language with fallback support.
 uacp: Linked from https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/e4a7559baf9f4e4394302442745edcd9.html
-status: released
 ---
 
 # Localized Data
@@ -443,5 +444,6 @@ d2a65a27-9f2a-480f-bc38-84ee8ec5c13e,201,de,Sturmhöhe,Sturmhöhe (Originaltitel
 9e1c4c81-dc90-4600-85b1-e9dd4bf12ce0,207,de,Jane Eyre,Jane Eyre. Eine Autobiographie (Originaltitel: Jane Eyre. An Autobiography)...
 9be0524b-4cb9-4fc1-9dc2-d65b1c13cf53,252,de,Eleonora,Eleonora ist eine Erzählung von Edgar Allan Poe. Sie wurde 1841...
 ```
+:::
 
 [Learn more about Enabling Draft for Localized Data.](./fiori#draft-for-localized-data){.learn-more}

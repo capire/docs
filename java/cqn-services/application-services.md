@@ -1,6 +1,6 @@
 ---
-synopsis: >
-  Application Services define the APIs that a CAP application exposes to its clients, for example through OData. This section describes how to add business logic to these services, by extending CRUD events and implementing actions and functions.
+description: >
+  How to add business logic to Application Services — the APIs a CAP application exposes to its clients, for example through OData — by extending CRUD events and implementing actions and functions.
 uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/9186ed9ab00842e1a31309ff1be38792.html
 ---
 
@@ -11,7 +11,7 @@ uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/
   }
 </style>
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 ## Handling CRUD Events { #crudevents}
 
@@ -71,7 +71,7 @@ The following table shows which CRUD events are triggered by which kind of OData
 
 ### Deeply Structured Documents
 
-Events on deeply structured documents, are only triggered on the target entity of the CRUD event's CQN statement.
+Events on deeply structured documents are only triggered on the target entity of the CRUD event's CQN statement.
 This means, that if a document is created or updated, events aren't automatically triggered on composition entities.
 Also when reading a deep document, leveraging `expand` capabilities, `READ` events aren't triggered on the expanded entities.
 The same applies to a deletion of a document, which doesn't automatically trigger `DELETE` events on composition entities to which the delete is cascaded.

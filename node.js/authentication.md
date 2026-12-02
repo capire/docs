@@ -1,14 +1,12 @@
 ---
-label: Authentication
-synopsis: >
+description: >
   This guide is about authenticating users on incoming HTTP requests.
-# layout: node-js
 uacp: This page is linked from the Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/29c25e504fdb4752b0383d3c407f52a6.html
 ---
 
 # Authentication
 
-{{$frontmatter?.synopsis}} This is done by [authentication middlewares](#strategies) setting the [`cds.context.user` property](#cds-user) which is then used in [authorization enforcement](#enforcement) decisions.
+{{$frontmatter?.description}} This is done by [authentication middlewares](#strategies) setting the [`cds.context.user` property](#cds-user) which is then used in [authorization enforcement](#enforcement) decisions.
 
 [[toc]]
 
@@ -71,7 +69,9 @@ These correspond to `$user.<x>` in [`@restrict` annotations](../guides/security/
 Optional generic container for authentication-related information.
 For `@sap/xssec`-based authentication strategies (`ias`, `jwt`, and `xsuaa`), `cds.context.user.authInfo` is an instance of `@sap/xssec`'s [`SecurityContext`](https://www.npmjs.com/package/@sap/xssec#securitycontext).
 
-> **Note:** The availability of this API depends on the implementation of the respective authentication middleware.
+::: info
+The availability of this API depends on the implementation of the respective authentication middleware.
+:::
 
 ::: warning
 The `cds.User.authInfo` property depends on the authentication library that you use. CAP does not guarantee the content of this property. Use it with caution. Always pin your dependencies as described in the [best practices](./best-practices#deploy).
@@ -357,7 +357,7 @@ The default behavior can be overwritten using additional configuration as follow
 }
 ```
 
-Please see [`@sap/xssec` documentation](https://www.npmjs.com/package/@sap/xssec) for more details.
+See [`@sap/xssec` documentation](https://www.npmjs.com/package/@sap/xssec) for more details.
 
 #### XSUAA Fallback
 
@@ -450,9 +450,9 @@ Both caches are enabled by default.
 
 The _signature cache_ can be configured or deactivated via <Config keyOnly>cds.requires.auth.config</Config> (which is passed through to `@sap/xssec`).
 
-[Learn more about signature cache and its configuration.](https://www.npmjs.com/package/@sap/xssec#signature-cache){}.learn-more}
+[Learn more about signature cache and its configuration.](https://www.npmjs.com/package/@sap/xssec#signature-cache){.learn-more}
 
-The _token decode cache_, on the other hand, can only be configured programmatically during bootstrapping, for example in a [custom `server.js`](cds-server#custom-server-js) file, as follows:
+The _token decode cache_, on the other hand, can only be configured programmatically during bootstrapping, for example in a [custom `server.js`](cds-server#custom-serverjs) file, as follows:
 ```js
 require('@sap/xssec').Token.enableDecodeCache(config?)
 ```
@@ -552,7 +552,7 @@ The following steps assume you've set up the [**Cloud Foundry Command Line Inter
     }
     ```
 
-    >If your running in BAS, you can alternatively [create a new run configuration](https://help.sap.com/products/SAP%20Business%20Application%20Studio/9c36fdb911ae4cadab467a314d9e331f/cdbc00244452483e9582a4f486b42d64.html), connecting the `auth` to your XSUAA service instance.
+    > If you're running in BAS, you can alternatively [create a new run configuration](https://help.sap.com/products/SAP%20Business%20Application%20Studio/9c36fdb911ae4cadab467a314d9e331f/cdbc00244452483e9582a4f486b42d64.html), connecting the `auth` to your XSUAA service instance.
 
     >In that case you need to add the environment variable `cds_requires_auth_kind=xsuaa` to the run configuration.
 

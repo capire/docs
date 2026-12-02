@@ -1,5 +1,6 @@
 ---
-status: released
+description: >
+  Reference for accessing the current event context, such as tenant, user, and locale, via `cds.context`.
 ---
 
 # Events and Requests
@@ -139,8 +140,8 @@ The current user, an instance of `cds.User` as identified and verified by the au
 [See reference docs for `cds.User`.](authentication#cds-user){.learn-more .indent}
 
 ::: tip
-Please note the difference between `req` in a service handler (instance of `cds.EventContext`) and `req` in an express middleware (instance of `http.IncomingMessage`).
-Case in point, `req.user` in a service handler is an official API and, if not explicitely set, points to `cds.context.user`.
+Note the difference between `req` in a service handler (instance of `cds.EventContext`) and `req` in an express middleware (instance of `http.IncomingMessage`).
+Case in point, `req.user` in a service handler is an official API and, if not explicitly set, points to `cds.context.user`.
 On the other hand, setting `req.user` in a custom authentication middleware is deprecated.
 :::
 
@@ -372,7 +373,7 @@ AdminService.update(Books,201).with({...})
 AdminService.delete(Books,201)
 ```
 
-... `req.subject` would always look like that: 
+... `req.subject` would always look like that:
 
 ```js
 req.subject //> ...
@@ -390,7 +391,7 @@ UPDATE(req.subject)...    //> updates the single target row
 DELETE.from(req.subject)   //> deletes the single target row
 ```
 
-> [!warning] 
+> [!warning]
 > You can use `req.subject` in custom handlers for inbound `READ`, `UPDATE` and `DELETE` requests, as well as in _bound_ actions, addressing **_single rows_**.
 > **You can't use it** reasonably in custom handlers for `INSERT` requests or other requests addressing **_multiple rows_**.
 

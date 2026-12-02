@@ -1,9 +1,6 @@
 ---
-# layout: cds-ref
-shorty: Query Notation
-synopsis: >
+description: >
   Specification of the Core Query Notation (CQN) format that is used to capture queries as plain JavaScript objects.
-status: released
 ---
 
 # Query Notation (CQN)
@@ -257,7 +254,7 @@ let q = {INSERT:{ into: { ref: ['Authors'] }, entries: [
 
 {#scalar}
 
-Allows input data to be specified as an single array of values, as in SQL.
+Allows input data to be specified as a single array of values, as in SQL.
 
 ```js
 let q = {INSERT:{ into: { ref: ['Books'] },

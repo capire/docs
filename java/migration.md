@@ -1,5 +1,5 @@
 ---
-synopsis:
+description: >
   This chapter contains comprehensive guides that help you to work through migrations such as from CAP Java 1.x to CAP Java 2.x.
 uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/9186ed9ab00842e1a31309ff1be38792.html
 ---
@@ -21,13 +21,23 @@ uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/
   }
 </style>
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 [[toc]]
 
 ## Automatic CAP Java Migrations with OpenRewrite
 
 For any Java related changes of the CAP Java APIs we try to make the transition from the old version to the new version as smooth as possible. Consequently, we provide [OpenRewrite recipes](https://docs.openrewrite.org) with migrations for our API changes so that larger projects can easily consume them.
+
+### Setting Up the Maven Repository
+
+The OpenRewrite Maven plugin and its recipes are published to the [Code Genome Project](https://www.codegenomeproject.org/) repository, which requires explicit configuration in your `~/.m2/settings.xml`.
+
+::: tip SAP Internal <!-- INTERNAL -->
+The OpenRewrite artifacts are available through the internal Maven repository, so no additional repository configuration is required. <!-- INTERNAL -->
+::: <!-- INTERNAL -->
+
+[Learn more about the Code Genome Project repository setup.](https://docs.openrewrite.org/running-recipes/running-rewrite-on-a-maven-project-without-modifying-the-build#configure-the-code-genome-project-repository){.learn-more}
 
 ### Running OpenRewrite Recipes
 
@@ -350,7 +360,7 @@ If you are using the root path `/` for a readiness or liveness probe in Kyma you
 Support for classic MTX (@sap/cds-mtx) has been removed. Using streamlined MTX (@sap/cds-mtxs) is mandatory for multitenancy.
 If you're still using MTX Classic refer to the [multitenancy migration guide](../guides/multitenancy/old-mtx-migration).
 
-In addition, the deprecated `MtSubscriptionService` API, has been removed. It has now been superseeded by the `DeploymentService` API.
+In addition, the deprecated `MtSubscriptionService` API, has been removed. It has now been superseded by the `DeploymentService` API.
 As part of this change the compatibility mode for the `MtSubscriptionService` API has been removed. Besides the removal of the Java APIs this includes the following behavioural changes:
 
 - During unsubscribe, the tenant's content (like HDI container) is now deleted by default when using the new `DeploymentService` API.
@@ -371,7 +381,7 @@ If you have customized the security configuration, you need to adapt it to the n
 Though CAP does not support multiple XSUAA bindings, it was possible in previous versions to extend the standard security configuration to work with multiple bindings. If you require this, you need to set `cds.security.xsuaa.allowMultipleBinding` to `true` so that all XSUAA bindings are available in custom spring auto-configurations. Note: CAP Java still does not process multiple bindings and requires a dedicated spring configuration. In general, applications should refrain from configuring several XSUAA bindings.
 
 [Learn more about the security configuration.](./security#xsuaa-ias){.learn-more}
-[Learn more about migration to SAP´s `spring-security` library.](https://github.com/SAP/cloud-security-services-integration-library/blob/main/spring-security/Migration_SpringXsuaaProjects.md)
+[Learn more about migration to SAP´s `spring-security` library.](https://github.com/SAP/cloud-security-services-integration-library/blob/main/spring-security/Migration_SpringXsuaaProjects.md){.learn-more}
 
 ### Proof-Of-Possession enforced for IAS-based authentication
 
@@ -821,7 +831,7 @@ The interface <CdsSrv link="services/runtime/Request.html">`Request`</CdsSrv> an
 
 #### Overview of Removed CDS Properties
 
-Some CdsProperties were already marked as deprected in CAP Java 1.x and are now removed in 2.x.
+Some CdsProperties were already marked as deprecated in CAP Java 1.x and are now removed in 2.x.
 
 | removed | replacement |
 | --- | --- |
