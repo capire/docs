@@ -95,14 +95,9 @@ npm i @sap/cds        #> if necessary
 
 Run `mbt` in a terminal to check whether you've installed it, otherwise install it as follows:
 
-::: code-group
-```sh [macOS/Linux]
+```sh
 npm i -g mbt
 ```
-```PowerShell [Windows]
-npm i -g mbt
-```
-:::
 
 > On Windows, [`GNU Make` is required in addition](https://sap.github.io/cloud-mta-build-tool/makefile/). Open a new terminal after installation to use it.
 
