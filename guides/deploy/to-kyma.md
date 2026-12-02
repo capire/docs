@@ -92,9 +92,9 @@ brew install buildpacks/tap/pack   # pack
 brew install helm                  # helm
 ```
 ```PowerShell [Windows]
-winget install --silent Kubernetes.kubectl   # kubectl
-winget install --silent Helm.Helm            # helm
-choco install buildpacks                     # pack (via Chocolatey)
+winget install --silent --exact --id Kubernetes.kubectl   # kubectl
+winget install --silent --exact --id Helm.Helm            # helm
+winget install --silent --exact --id buildpacks.pack      # pack
 
 # Reload PATH from registry to access newly installed tools
 $env:PATH = [Environment]::GetEnvironmentVariable("PATH","Machine") `

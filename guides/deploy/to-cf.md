@@ -103,11 +103,11 @@ npm i -g mbt
 npm i -g mbt
 
 # The MTA Build Tool requires GNU Make on Windows
-choco install make    # using Chocolatey
+winget install --silent --exact --id ezwinports.make
 ```
 :::
 
-> On Windows, [`GNU Make` is required in addition](https://sap.github.io/cloud-mta-build-tool/makefile/). If you don't use [Chocolatey](https://chocolatey.org), follow the linked instructions to install it manually.
+> On Windows, [`GNU Make` is required in addition](https://sap.github.io/cloud-mta-build-tool/makefile/). Open a new terminal after installation to use it.
 
 [See the MTA Build Tool's documentation for details.](https://sap.github.io/cloud-mta-build-tool/download){.learn-more}
 
@@ -120,7 +120,7 @@ Run `cf -v` in a terminal to check whether you've installed version **8** or hig
 brew install cloudfoundry/tap/cf-cli@8
 ```
 ```PowerShell [Windows]
-choco install cloudfoundry-cli    # using Chocolatey
+winget install --silent --exact --id CloudFoundry.CLI.v8
 ```
 :::
 
