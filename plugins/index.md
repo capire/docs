@@ -1,5 +1,6 @@
 ---
-status: released
+description: >
+  A curated list of CAP plugins that integrate with SAP BTP services and other SAP products.
 ---
 
 <script setup>
@@ -29,13 +30,16 @@ The `@cap-js`-scoped plugins are created and maintained in close collaboration a
    main .vp-doc a:has(> img):not(:last-child) {
       margin-right: 1em;
    }
+   main .vp-doc a:has(> img) > img {
+      width: auto;
+   }
 </style>
 
 
 
 ## As _cds-plugins_ for Node.js
 
-For Node.js all these plugins are implemented using the [`cds-plugin`](../node.js/cds-plugins) technique, which features minimalistic setup and **plug & play** experience. Usually usage is as simple as that, like for the [Audit Logging](../guides/security/dpp-audit-logging.md) plugin:
+For Node.js, all these plugins are implemented using the [`cds-plugin`](../node.js/cds-plugins) technique, which features minimalistic setup and **plug & play** experience. Usually usage is as simple as that, like for the [Audit Logging](../guides/security/dpp-audit-logging.md) plugin:
 
 1. Add the plugin:
 
@@ -60,7 +64,7 @@ For Node.js all these plugins are implemented using the [`cds-plugin`](../node.j
 
    > → audit logs are written to Audit Log service in production.
 
-## As Plugin for CAP Java
+## As a Plugin for CAP Java
 
 The [CAP Java plugin technique](../java/building-plugins) makes use of _jar_-files which are distributed as Maven packages.
 By adding an additional Maven dependency to the project, the plugin automatically adds functionality or extensions to the CDS model.
@@ -111,12 +115,12 @@ Prefer public repositories and issues over private/internal ones, as they help e
 <br>
 
 :::info Complete list of plugins
-As CAP is blessed with an active community, there are many useful plugins available created by the community. Have a look at the [CAP JS community](https://github.com/cap-js-community) to browse all available plugins. A broader collection of plugins can be found at [bestofcapjs.org](https://bestofcapjs.org/)
+As CAP is blessed with an active community, there are many useful plugins created by the community. Have a look at the [CAP JS community](https://github.com/cap-js-community) to browse all available plugins. A broader collection of plugins can be found at [bestofcapjs.org](https://bestofcapjs.org/).
 :::
 
 ## OData V2 Adapter {#odata-v2-proxy}
 
-OData V2 has been deprecated. Use the plugin only if you need to support existing UIs or if you need to use specific controls that don't work with V4 **yet** like, tree tables (sap.ui.table.TreeTable). The CDS OData V2 Adapter is a protocol adapter that allows you to expose your services as OData V2 services. For Node.js, this is provided through the [@cap-js-community/odata-v2-adapter](https://www.npmjs.com/package/@cap-js-community/odata-v2-adapter) plugin, which converts incoming OData V2 requests to CDS OData V4 service calls and responses back. For Java, this is built in.
+OData V2 has been deprecated. Use the plugin only if you need to support existing UIs or if you need to use specific controls that don't work with V4 **yet** like tree tables (sap.ui.table.TreeTable). The CDS OData V2 Adapter is a protocol adapter that allows you to expose your services as OData V2 services. For Node.js, this is provided through the [@cap-js-community/odata-v2-adapter](https://www.npmjs.com/package/@cap-js-community/odata-v2-adapter) plugin, which converts incoming OData V2 requests to CDS OData V4 service calls and responses back. For Java, this is built in.
 
 Available for:
 
@@ -146,7 +150,7 @@ Available for:
 ## UI5 Dev Server
 
 
-The UI5 Dev Server is a CDS server plugin that enables the integration of UI5 (UI5 freestyle or Fiori elements) tooling-based projects into the CDS server via the UI5 tooling express middlewares. It allows to serve dynamic UI5 resources, including TypeScript implementations for UI5 controls, which get transpiled to JavaScript by the plugin automatically.
+The UI5 Dev Server is a CDS server plugin that enables the integration of UI5 (UI5 freestyle or Fiori elements) tooling-based projects into the CDS server via the UI5 tooling express middlewares. It allows you to serve dynamic UI5 resources, including TypeScript implementations for UI5 controls, which get transpiled to JavaScript by the plugin automatically.
 
 Available for:
 
@@ -184,7 +188,7 @@ entity Incidents { ...
 }
 ```
 
-That's all we need to automatically add an interactive list of attachments to your Fiori UIs as shown below.
+That's all you need to automatically add an interactive list of attachments to your Fiori UIs as shown below.
 
 ![Screenshot showing the Attachments Table in a fiori app](assets/index/attachments-table.png)
 
@@ -208,7 +212,7 @@ Available for:
 
 ## SAP Document Management Service {#@cap-js/sdm}
 
-The SAP Document Management Service  plugin lets you easily store attachments (documents) in an [SAP Document Management service Repository](https://help.sap.com/docs/document-management-service).
+The SAP Document Management Service plugin lets you easily store attachments (documents) in an [SAP Document Management service Repository](https://help.sap.com/docs/document-management-service).
 
 To use this CAP-level integration, extend a domain model by using the predefined aspect called Attachments:
 
@@ -244,7 +248,7 @@ Available for:
 ## Audit Logging
 
 
-The new Audit Log plugin provides out-of-the box support for logging personal data-related operations with the [SAP Audit Log Service](https://discovery-center.cloud.sap/serviceCatalog/audit-log-service). All we need is annotations of respective entities and fields like that:
+The new Audit Log plugin provides out-of-the-box support for logging personal data-related operations with the [SAP Audit Log Service](https://discovery-center.cloud.sap/serviceCatalog/audit-log-service). All you need is annotations of respective entities and fields like that:
 
 ```cds
 annotate my.Customers with @PersonalData : {
@@ -291,7 +295,7 @@ Available for:
 ## Change Tracking
 
 
-The Change Tracking plugin provides out-of-the box support for automated capturing, storing, and viewing of the change records of modeled entities. All we need is to add @changelog annotations to your models to indicate which entities and elements should be change-tracked.
+The Change Tracking plugin provides out-of-the-box support for automated capturing, storing, and viewing of the change records of modeled entities. All we need is to add @changelog annotations to your models to indicate which entities and elements should be change-tracked.
 
 ```cds
 annotate my.Incidents {
@@ -312,29 +316,92 @@ Available for:
 ## Notifications
 
 
-The Notifications plugin provides support for publishing business notifications in SAP Build WorkZone. The client is implemented as a CAP service, which gives us a very simple programmatic API:
+The Notifications plugin provides support for sending emails and publishing business notifications in SAP Build Work Zone. Define notification types declaratively via `@notification` CDS annotations or JSON config — the plugin intercepts annotated events and forwards them automatically:
 
-```js
-let alert = await cds.connect.to ('notifications')
-await alert.notify({
-   recipients: [ ...supporters ],
-   title: `New incident created by ${customer.info}`,
-   description: incident.title
+```cds
+@notification: {
+  title        : 'New incident: {{title}}',
+  publicTitle  : 'New Incident',
+  subtitle     : 'Created by {{customer}}',
+  groupedTitle : 'Incident Updates'
+}
+event IncidentCreated {
+  title      : String;
+  customer   : String;
+  recipients : String;
+}
+```
+
+Then implement the notification handling:
+
+::: code-group
+
+```js [Node.js]
+this.on('CREATE', 'Incidents', async req => {
+  await this.emit('IncidentCreated', {
+    title:      req.data.title,
+    customer:   customer.info,
+    recipients: [ ...supporters ],
+  })
 })
+```
+
+```java [Java]
+@Autowired
+private NotificationService notificationService;
+
+@After(event = CqnService.EVENT_CREATE, entity = Incidents_.CDS_NAME)
+public void afterIncidentCreated(Incidents incident) {
+    IncidentCreated data = IncidentCreated.create();
+    data.setTitle(incident.getTitle());
+    data.setCustomer(incident.getCustomer());
+    data.setRecipients("supporter@example.com");
+
+    IncidentCreatedContext ctx = IncidentCreatedContext.create();
+    ctx.setData(data);
+    notificationService.emit(ctx);
+}
+```
+
+:::
+
+Alternatively, for both Java and Node you can use declarative `@notifications` on entities to trigger notifications automatically without writing handler code:
+
+```cds [Java]
+service IncidentService {
+    @notifications : [{
+        type       : 'IncidentCreated',
+        on         : ['CREATE'],
+        recipients : $self.createdBy,
+        parameters : {
+            title    : $self.title,
+            customer : $self.customer
+        }
+    }]
+    entity Incidents as projection on my.Incidents;
+}
 ```
 
 Features:
 
-- CAP Services-based programmatic client API → simple, backend-agnostic
-- Logging to console in development → fast turnarounds, minimized costs
-- Transactional Outbox → maximised scalability and resilience
-- Notification templates with i18n support
-- Automatic lifecycle management of notification templates
-
+- CAP service-based API — simple, backend-agnostic
+- Notification types defined via CDS `@notification` annotations — `cds build` compiles them to `notification-types.json`
+- Notification types defined via JSON config
+- Auto-emit: annotated CDS events are forwarded to ANS automatically
+- **Email delivery** via `@notification.email.subject` and `@notification.email.html` annotations with Mustache syntax
+- Email HTML templates for rich email notifications
+- **Batch notifications** — send multiple notifications in a single outbox event
+- **i18n support** via `{i18n>key}` syntax in annotations
+- **Dynamic priority** via `@notification.priority` with runtime expressions
+- Console logging in development — no external service needed
+- Transactional outbox — maximized scalability and resilience
+- Automatic registration and lifecycle management of notification types on startup
+- Optional database storage for sent notifications with cooldown to prevent duplicate delivery (Java)
 
 Available for:
 
 [![Node.js](/logos/nodejs.svg 'Link to the plugins repository.'){style="height:2.5em; display:inline; margin:0 0.2em;"}](https://github.com/cap-js/notifications#readme)
+[![Java](/logos/java.svg 'Link to the plugins repository.'){style="height:3em; display:inline; margin:0 0.2em;"}](https://github.com/cap-java/cds-feature-notifications#readme) <Alpha />
 
 
 ## Telemetry
@@ -370,7 +437,7 @@ This plugin enables generation of [Open Resource Discovery (ORD)](https://open-r
 
 When you adopt ORD, your application gains a single entry point, known as the Service Provider Interface. This interface allows you to discover and gather relevant information or metadata. You can use this information to construct a static metadata catalog or to perform a detailed runtime inspection of your actual system landscapes.
 
-![](./assets/index/ordCLI.png){style="width:450px; box-shadow: 1px 1px 5px #888888" .mute-dark}
+![](./assets/index/ordCLI.png){style="width:450px; box-shadow: 1px 1px 5px #888888" .ignore-dark}
 
 You can get the ORD document in multiple ways, see the readme of the plugin.
 
@@ -403,7 +470,7 @@ S4bupa.on ('BusinessPartner.Changed', msg => {...})
 
 <div id="eh-plugin-mt" />
 
-For more details, please see [Events and Messaging &rarr; Using SAP Cloud Application Event Hub](../guides/events/event-hub).
+For more details, see [Events and Messaging &rarr; Using SAP Cloud Application Event Hub](../guides/events/event-hub).
 
 Available for:
 
@@ -423,7 +490,7 @@ Available for:
 
 ## ABAP RFC
 
-The  `@sap/cds-rfc` plugin allows to import the API of RFC-enabled function modules from
+The `@sap/cds-rfc` plugin allows you to import the API of RFC-enabled function modules from
 ABAP systems and to call these functions in your custom code.
 
 Available for:
@@ -470,3 +537,58 @@ Available for:
 
 [![Node.js](/logos/nodejs.svg){style="height:2.5em; display:inline; margin:0 0.2em;"}](https://github.com/cap-js/ai)
 [![Java](/logos/java.svg){style="height:3em; display:inline; margin:0 0.2em;"}](https://github.com/cap-java/cds-ai)
+
+## n8n
+
+The n8n plugin lets you trigger and automate [n8n](https://n8n.io) workflows from CAP applications. You can trigger workflows declaratively through annotations or programmatically through the n8n service.
+
+Annotations:
+
+```cds
+annotate AdminService.Books with @n8n.process.start: {
+  on: 'CREATE',
+  path: 'book-created'
+};
+```
+
+Programmatically:
+
+::: code-group
+
+```js [Node.js]
+this.after('CREATE', 'Books', async (books) => {
+  const n8n = await cds.connect.to('n8n')
+  for (const book of books) {
+    await n8n.trigger({ path: 'book-created', payload: { ID: book.ID} })
+  }
+})
+```
+
+```java [Java]
+@Autowired
+private N8nService n8nService;
+
+@After(event = CqnService.EVENT_CREATE, entity = "AdminService.Books")
+public void afterCreateBook(List<Books> books) {
+    books.forEach(book -> {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("ID", book.getId());
+        n8nService.trigger("book-created", payload);
+    });
+}
+```
+
+:::
+
+Features:
+
+- Annotation-driven triggers on CREATE, READ, UPDATE, DELETE, Fiori events, and custom events
+- Programmatic API for direct workflow management
+- Reliable delivery through the CAP persistent outbox with retry logic
+- Console mode for local development
+- API key and webhook authentication (Basic, Header, Bearer)
+
+Available for:
+
+[![Node.js](/logos/nodejs.svg 'Link to the plugins repository.'){style="height:2.5em; display:inline; margin:0 0.2em;"}](https://github.com/cap-js/n8n#readme)
+[![Java](/logos/java.svg 'Link to the plugins repository.'){style="height:3em; display:inline; margin:0 0.2em;"}](https://github.com/cap-java/cds-feature-n8n#readme)

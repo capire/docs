@@ -1,4 +1,6 @@
 ---
+description: >
+  Support channels and troubleshooting FAQs for getting help with CAP, including how to ask questions, report issues, and file feature requests.
 outline: 2
 uacp: This page is linked from the Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/d2ee648522044ea19d3b5126c29692b5.html
 ---
@@ -144,6 +146,7 @@ Requirements:
 
 ... with error messages like these:
 
+- _Pool resource could not be acquired within 1s_
 - _Acquiring client from pool timed out_
 - _ResourceRequest timed out_
 
@@ -392,7 +395,7 @@ If you don't want to exclude dependencies completely, but make sure that an in-m
 
 ### How do I generate an OData response in Node.js for Error 404?
 
-If your application(s) endpoints are served with OData and you want to change the standard HTML response to an OData response, adapt the following snippet to your needs and add it in your [custom _server.js_ file](../node.js/cds-server#custom-server-js).
+If your application(s) endpoints are served with OData and you want to change the standard HTML response to an OData response, adapt the following snippet to your needs and add it in your [custom _server.js_ file](../node.js/cds-server#custom-serverjs).
 
 ```js
 let app
@@ -719,6 +722,13 @@ Most probably, you are using the same `hana_tenant_prefix` and `tenant_id` as an
 
 See how to [handle HANA tenants with HANA TMS v2](../guides/multitenancy/index.md#handle-sap-hana-tenants) to avoid this situation.
 
+### Why does my tenant URL fail or is truncated?
+
+DNS host labels are limited to 63 characters. The tenant-specific hostname can exceed this limit with long names.
+
+**Solution:** Use shorter component names or configure an explicit short route using the `routes` parameter in your `mta.yaml`.
+
+[Learn more about routes in the Multitenancy guide.](../guides/multitenancy/index.md#cloud-foundry){.learn-more}
 
 ## BTP
 
@@ -793,6 +803,22 @@ mbt build -t gen --mtar mta.tar -e less.mtaext
 
 
 ## Cloud Foundry
+
+### Why are my shutdown handlers not called? { #shutdown-handlers }
+
+When using `npm start`, an [npm issue](https://github.com/npm/cli/issues/6684) may prevent `SIGTERM` from reaching Node.js, so [`cds.on('shutdown', ...)`](../node.js/cds-server#shutdown) handlers do not run.
+
+For Cloud Foundry, set the start script in _package.json_:
+
+```json
+{
+  "scripts": {
+    "start": "exec cds-serve"
+  }
+}
+```
+
+`exec` replaces the intermediate shell with the CAP process. Use it only for Unix start scripts, as default Windows npm scripts do not support `exec`.
 
 ### How do I get logs from my application in Cloud Foundry? { #cflogs-recent}
 

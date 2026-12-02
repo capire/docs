@@ -1,4 +1,6 @@
 ---
+description: >
+  How CAP applications provide and consume services, covering service definitions, implementations, and event handlers.
 uacp: This page is linked from the Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/29c25e504fdb4752b0383d3c407f52a6.html
 ---
 
@@ -904,7 +906,7 @@ All *cds.Services* are intrinsically events & messaging-enabled. The core implem
 
 :::
 
-::: danger **PLEASE NOTE**
+::: danger **Note**
 
 Although emitters do not handle any return values from consumers, it is necessary to always call them with `await`. Keep in mind that `srv.emit()` is an *`async`* method, it is **very important** to properly handle the returned *Promises* by using `await`. Not handling them will likely lead to invalid transaction states and deadlocks.
 

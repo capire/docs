@@ -1,12 +1,11 @@
 ---
-synopsis: >
+description: >
   Introducing the fundamental concepts of multitenancy, underpinning SaaS solutions in CAP. It describes how to run and test apps in multitenancy mode with minimized setup and overhead.
-impl-variants: true
 ---
 
 # Deploy Multitenant SaaS Applications
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 [[toc]]
 
@@ -316,7 +315,7 @@ In a first terminal, start the MTX sidecar process:
    [cds] - serving cds.xt.JobsService { path: '/-/cds/jobs' }
    ```
 
-   In addition, we can see a `t0` tenant being deployed, which is used by the MTX services for book-keeping tasks.
+   In addition, we can see a [`t0` tenant]./mtxs#about-technical-tenant-t0) being deployed, which is used by the MTX services for book-keeping tasks.
 
    ```log
    [cds] - loaded model from 1 file(s):
@@ -636,6 +635,13 @@ Let's also assume we've deployed to our app to Cloud Foundry org `myOrg` and spa
 cf map-route bookshop cfapps.us10.hana.ondemand.com --hostname subscriber1-myOrg-mySpace-bookshop
 ```
 
+> [!warning] DNS host label limit
+>The hostname must not exceed 63 characters.
+>
+> If `<subscriberSubdomain>-<saasAppName>` is too long, the route will fail.
+> Use shorter app names or configure an explicit short route via the `routes` parameter in your `mta.yaml`.
+
+
 ::: details Learn how to do this in the BTP cockpit instead…
 
 Switch to your **provider account** and go to your space → Routes. Click on _New Route_.
@@ -812,12 +818,14 @@ cds watch --profile dev
 
 The SAP HANA Tenant Management Service (TMS) v2 service provides direct support for managing SAP HANA tenants.
 
-> [!important] Be aware of the current limitations:
-> - **Not suitable for existing applications** as there is **no migration from Service Manager** available yet. This will be provided as HANA tool later.<br>
-> There **won't be support for both Service Manager and TMS v2** together in one application.
-
 [For more information, see the SAP HANA documentation](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-multitenancy/introducing-sap-hana-cloud-multitenancy){.learn-more}
 [Find the TMS v2 API on the SAP Business Accelerator Hub](https://api.sap.com/api/TenantAPI/overview){.learn-more}
+
+:::info Migration of existing applications
+The configuration changes described here also apply to existing applications that you want to migrate to HANA TMS v2.
+
+The migration of existing tenant containers to HANA TMS v2 is described in the [Migration section](#migration-of-existing-service-manager-based-applications).
+:::
 
 #### Configure MTXS for Tenant Management Service
 
@@ -832,8 +840,9 @@ If you start with a multitenant application that's configured to use to SAP HANA
     service-plan: hana-multitenancy
 ```
 
-> [!danger] Only use the `hana-multitenancy` plan
-> As the tenant containers are filtered by the SAP HANA Cloud service instance, applications will potentially access data of other applications when using a different plan.
+::: danger Only use the `hana-multitenancy` plan
+As the tenant containers are filtered by the SAP HANA Cloud service instance, applications will potentially access data of other applications when using a different plan.
+:::
 
 For SAP HANA TMS v2, you also need to specify the database ID of the database that you plan to use for your tenant containers. You can specify this using the [`cds.xt.DeploymentService` configuration](./mtxs#deployment-config).
 
@@ -894,7 +903,7 @@ To help ensure that the generated SAP HANA tenant UUID is unique within a region
 like `prefix-${org}-${space}` in Cloud Foundry.
 
 :::warning Prefix is mandatory
-The <Config label="hana_tenant_prefix" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/create/hana_tenant_prefix</Config> configuration is mandatory to ensure that the internal tenant `t0` is created with its own SAP HANA tenant.
+The <Config label="hana_tenant_prefix" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/create/hana_tenant_prefix</Config> configuration is mandatory to ensure that the internal tenant [`t0`](./mtxs#about-technical-tenant-t0) is created with its own SAP HANA tenant.
 :::
 
 :::warning Length restriction
@@ -928,9 +937,9 @@ To group the tenant containers of many applications or microservices in a common
 **Option 1: Configure the same `hana_tenant_prefix`**
 : You can configure the same [`hana_tenant_prefix`](#mandatory-specify-a-unique-prefix-for-the-sap-hana-tenant-name) many applications or microservices. With that, the SAP HANA tenant ID is generated in the same way for each subscriber tenant.
 
-: If you choose this options, the following preconditions need to be met
+: If you choose this option, the following preconditions need to be met
 - The subscriber tenant ID (BTP tenant ID) needs to be the same for all applications or microservices.
-- All applications or microservices need to use the [same database](#configure-mtxs-for-tenant-management-service).
+- All applications or microservices need to use the [same database](#configure-mtxs-for-tenant-management-service) for the same subscriber tenant.
 
 **Option 2: Pass the SAP HANA Tenant ID with a Subscription**
 
@@ -952,8 +961,8 @@ To group the tenant containers of many applications or microservices in a common
      }
    }
    ```
-  The `hana_tenant_id` must be a valid UUID and must be unique per subscriber tenant. Specifying `hana_tenant_id` overrides    the prefix settings mentioned earlier,
-  except for the internal tenant `t0`. Also ensure that the ID is unique within a region.
+  The `hana_tenant_id` must be a valid UUID and must be unique per subscriber tenant. Specifying `hana_tenant_id` overrides the prefix settings mentioned earlier,
+  except for [the internal tenant t0](./mtxs#about-technical-tenant-t0). Also ensure that the ID is unique within a region.
 
 :  **... in CAP Java**
 
@@ -976,13 +985,41 @@ To group the tenant containers of many applications or microservices in a common
 
 When you unsubscribe and the tenant container is deleted, the corresponding SAP HANA tenant isn't deleted as it could potentially still be in use for other applications.
 
-#### Limitations
+#### Migration of existing Service Manager-based applications
 
-There are still some limitations with the current client implementation.
+Refer to the [SAP HANA documentation for migrating tenant containers to HANA TMS v2](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-multitenancy/migrate-schema-or-hdi-container-to-database-tenant).
+SAP Automation Pilot will also support this migration as a mass migration.
 
-- **Database ID is Mandatory**
-  As mentioned, you need to specify a database ID that's to be used, either for all tenants or per subscription request, see [Deployment configuration](./mtxs#deployment-config).
+##### Switch application to HANA TMS v2
 
+As described in the migration documentation, you need to create a HANA TMS v2 service with service plan `hana-multitenancy` before the migration to ensure the new containers are assigned
+to the right service instance.
+
+To switch the application to HANA TMS v2 without redeploying the application, bind the HANA TMS v2 service to the application in addition to the Service Manager binding.
+Use [`cds` configuration profiles with the `CDS_ENV` environment variable](../../node.js/cds-env#profiles) to switch to the HANA TMS v2 binding with a restart.
+
+Example:
+```jsonc
+"cds": {
+    ...,
+    "requires": {
+      "db": {
+        "kind": "hana",
+        "vcap": {
+          "name": "application-db"
+        },
+        "[hanatms]": {
+          "kind": "hana",
+          "vcap": {
+            "name": "application-db-tms"
+          }
+        }
+      },
+      ...
+    }
+  }
+```
+If you set the `CDS_ENV` environment variable to `hanatms`, the application uses HANA TMS v2 after the next restart.
 
 ## SaaS Dependencies {#saas-dependencies}
 Some of the xsuaa-based services your application consumes need to be registered as _reuse services_ to work in multitenant environments. This holds true for the usage of both the SaaS Registry service and the Subscription Manager Service (SMS).
@@ -1181,6 +1218,11 @@ The tenant application requests are separated by the tenant-specific app URL:
 ```http
 https://<subaccount subdomain><CDS_MULTITENANCY_APPUI_TENANTSEPARATOR><CDS_MULTITENANCY_APPUI_URL>
 ```
+
+> [!tip] Keep hostnames short
+> The resulting hostname must stay within the 63-character DNS host label limit.
+> Choose short values for separator and app URL components.
+
 
 ::: tip Use MTA extensions for landscape-specific configuration
 

@@ -1,5 +1,5 @@
 ---
-synopsis: >
+description: >
   Learn about the error handling capabilities provided by the CAP Java SDK.
 uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/9186ed9ab00842e1a31309ff1be38792.html
 ---
@@ -11,12 +11,12 @@ uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/
   }
 </style>
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 ## Overview
 
 The CAP Java SDK provides two different ways to indicate errors:
-- By throwing an exception: This completely aborts the event processing and rollbacks the transaction.
+- By throwing an exception: This completely aborts the event processing and rolls back the transaction.
 - By using the [Messages](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/messages/Messages.html) API: This adds errors, warnings, info, or success messages to the currently processed request, but doesn't affect the event processing or the transaction.
 
 The message texts for both exceptions and the Messages API can use formatting and localization.

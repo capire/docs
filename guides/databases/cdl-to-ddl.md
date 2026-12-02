@@ -1,3 +1,8 @@
+---
+description: >
+  Explains how CDS models are compiled to database-specific DDL artifacts like SQL `CREATE TABLE` statements.
+---
+
 # CDL Compilation to Database-Specific DDLs
 
 Databases are deployed based on the entity definitions in your CDS models. This guide explains how that works under the hood, focusing on the compilation of CDS models to database-specific artifacts like SQL `CREATE TABLE` statements for relational databases.
@@ -531,7 +536,7 @@ entity Books { ...
 
 ### Unique Constraints
 
-Annotate an entity with `@assert.unique.<constraint>`, to express one or more, named uniqueness checks on combination of columns. These will be translated to SQL `UNIQUE` constraints in the generated DDL.
+Annotate an entity with `@assert.unique.<constraint>` to express one or more named uniqueness checks on combinations of columns. These checks translate to SQL `UNIQUE` constraints in the generated DDL.
 
 For example, given an entity definition like this:
 ```cds

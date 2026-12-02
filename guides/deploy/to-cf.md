@@ -1,12 +1,11 @@
 ---
-synopsis: >
-  A comprehensive guide on deploying applications built with SAP Cloud Application Programming Model (CAP)  to SAP BTP Cloud Foundry environment.
-impl-variants: true
+description: >
+  A comprehensive guide on deploying applications built with SAP Cloud Application Programming Model (CAP) to SAP BTP Cloud Foundry environment.
 ---
 
 # Deploy to Cloud Foundry
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 [[toc]]
 
@@ -18,43 +17,32 @@ After completing the functional implementation of your CAP application by follow
 
 First, you apply these steps manually in an ad-hoc deployment, as described in this guide. Then, after successful deployment, you automate them using [CI/CD pipelines](cicd).
 
-<ImplVariantsHint />
-
 ## Prerequisites
 
 The following sections are based on a new project that you can create like this:
 
-<div class="impl node">
-
-```sh
+::: code-group
+```sh [Node.js]
 cds init bookshop --nodejs --add sample
 cd bookshop
 ```
-
-::: details Alternatively, download or clone the sample repository
-
-Exercise the following steps in the [`@capire/bookshop` sample](https://github.com/capire/bookshop):
-
-```sh
-git clone https://github.com/capire/bookshop
-cd bookshop
-```
-
-:::
-
-</div>
-
-<div class="impl java">
-
-```sh
+```sh [Java]
 cds init bookshop --java --add sample
 cd bookshop
 ```
+:::
 
-> If you want to use a ready-to-be-deployed sample, see our [java/samples](https://github.com/sap-samples/cloud-cap-samples-java).
-
-[Learn more about Setting Up Local Development.](../../java/getting-started#local){.learn-more}
-</div>
+::: details Alternatively, use the ready-to-deploy sample project
+::: code-group
+```sh [Node.js]
+git clone https://github.com/capire/bookshop
+cd bookshop
+```
+```sh [Java]
+git clone https://github.com/sap-samples/cloud-cap-samples-java
+cd cloud-cap-samples-java
+```
+:::
 
 <br>
 
@@ -80,16 +68,12 @@ npm -g outdated       #> check whether @sap/cds-dk is listed
 npm i -g @sap/cds-dk  #> if necessary
 ```
 
-<div class="impl node">
-
-Likewise, ensure the latest version of `@sap/cds` is installed in your project:
+For Node.js projects, ensure that the latest version of `@sap/cds` is installed in your project:
 
 ```sh
 npm outdated          #> check whether @sap/cds is listed
 npm i @sap/cds        #> if necessary
 ```
-
-</div>
 
 #### 3. Cloud MTA Build Tool {#mbt}
 
@@ -139,17 +123,7 @@ The `cds add <facets>` command ensures required services are configured correctl
 
 ### 1. SAP HANA Database
 
-<div class="impl node">
-
-While you used SQLite as a low-cost stand-in during development, you use an SAP HANA Cloud database for production:
-
-</div>
-
-<div class="impl java">
-
-While you used SQLite or H2 as a low-cost stand-in during development, you use an SAP HANA Cloud database for production:
-
-</div>
+While you used SQLite (Node.js) or SQLite/H2 (Java) as a low-cost stand-in during development, you use an SAP HANA Cloud database for production:
 
 ```sh
 cds add hana
@@ -173,11 +147,9 @@ The roles/scopes are derived from authorization-related annotations in your CDS 
 
 ### 3. Remote Service Consumption {#remote-services}
 
-CAP supports two HTTP clients for remote service calls.
+CAP supports two HTTP clients for remote service calls: [SAP Cloud SDK](../../node.js/remote-services#sap-cloud-sdk) and CAP's built-in [native fetch client](../../node.js/remote-services#native-fetch).
 
-#### SAP Cloud SDK {#add-cloud-sdk}
-
-If you intend to consume remote services in production, for example, via [BTP Destinations](https://help.sap.com/docs/connectivity/sap-btp-connectivity-cf/destination-service), add the requisite SAP Cloud SDK packages, like that for Node.js:
+If you need full SAP BTP Destination service support including on-premise connectivity, add the SAP Cloud SDK packages:
 
 ```shell
 npm add @sap-cloud-sdk/connectivity
@@ -187,19 +159,9 @@ npm add @sap-cloud-sdk/resilience
 
 [Learn more about consuming remote services with SAP Cloud SDK.](https://sap.github.io/cloud-sdk/docs/js/overview){.learn-more}
 
-#### Native Fetch Client <Beta /> {#native-fetch}
+Alternatively, CAP's built-in native fetch client supports SAP BTP destinations without SAP Cloud SDK.
 
-CAP provides a built-in remote client that uses the native Node.js `fetch` API. For limitations, see the warning below. During local development, you don't need SAP Cloud SDK, but you can still use it. For production, you still need SAP Cloud SDK. For example, you use it to resolve named destinations through the SAP BTP Destination service.
-
-CAP selects the native fetch client for each outgoing request according to the following rules:
-
-1. If the destination requires features only available in SAP Cloud SDK (for example, SAP BTP Destination service resolution or non-basic authentication), CAP always uses SAP Cloud SDK.
-2. If you explicitly set <Config>cds.remote.native_fetch</Config> to `true` or `false`, CAP uses that setting.
-3. Otherwise, CAP uses native fetch when you haven't installed `@sap-cloud-sdk/http-client`.
-
-::: warning Current limitations
-The native fetch client does not yet support named destinations using the SAP BTP Destination service. It supports only [application-defined destinations](../services/consuming-services#use-application-defined-destinations). In addition, it limits authentication to `NoAuthentication` and `BasicAuthentication`.
-:::
+[Learn more about the native fetch client.](../../node.js/remote-services#native-fetch){.learn-more}
 
 
 ### 4. MTA-Based Deployment {#add-mta-yaml}
@@ -248,17 +210,14 @@ This approach uses the **managed App Router** provided by SAP Fiori Launchpad â€
 
 <br>
 
-You might also use a custom App Router setup without SAP BTP Cloud Portal service:
+To deploy your own App Router with the HTML5 Application Repository:
 
 ```sh
-cds add approuter
+cds add html5-repo approuter
 ```
 [Learn more about the SAP BTP Application Router.](https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/01c5f9ba7d6847aaaf069d153b981b51.html?locale=en-US){.learn-more}
-<br>
-However, in this case, you need to create symlinks from your _app_ folders to make them visible to the deployed App Router.
-The [samples _modulith_](https://github.com/capire/samples) project uses this setup for serving a static _index.html_ consuming Vue.js via CDN.
 
-[Find the symlink directory in the App Router's _resources_ folder](https://github.com/capire/samples/tree/main/.deploy/app-router/resources){.learn-more}
+Each UI has its own _xs-app.json_ in the repository. The App Router uses it for requests to that app and its central _xs-app.json_ for backend requests.
 :::
 
 ### 6. Optional: Multitenancy { #add-multitenancy }
@@ -400,7 +359,7 @@ We recommend setting up [Dependabot](https://docs.github.com/en/code-security/de
 
 
 
-## Upgrade Tenants {.java}
+## Upgrade Tenants in Java
 
 The CAP Java SDK offers `main` methods for Subscribe/Unsubscribe in the classes `com.sap.cds.framework.spring.utils.Subscribe/Unsubscribe` that can be called from the command line. This way, you can run the tenant subscribe/unsubscribe for the specified tenant. This triggers your custom handlers, which is useful for local testing scenarios.
 

@@ -1,5 +1,5 @@
 ---
-synopsis: >
+description: >
   The Model Reflection API is a set of interfaces, which provide the ability to introspect a CDS model and retrieve details on
   the services, types, entities, and their elements that are defined by the model.
 uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/9186ed9ab00842e1a31309ff1be38792.html
@@ -12,7 +12,7 @@ uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/
   }
 </style>
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 ## The CDS Model
 
@@ -177,7 +177,7 @@ Stream<CdsElement> elements = order.elements()
 
 ### Feature Toggles and Active Feature Set
 
-[Feature toggles](../guides/extensibility/feature-toggles) allow to dynamically enable or disable parts of an application at runtime or to alter the behaviour depending on features.
+[Feature toggles](../guides/extensibility/feature-toggles) allow you to dynamically enable or disable parts of an application at runtime or to alter the behaviour depending on features.
 
 Feature toggles can be used for different purposes. They can be used as release toggles to selectively enable some features for some customers only based on a deployment vector. Or they can be used as runtime toggles to dynamically enable or disable selected features for selected users.
 

@@ -1,5 +1,6 @@
 ---
-status: released
+description: >
+  Reference for `cds.test`, CAP's testing utility for writing and running tests against CAP services.
 ---
 
 # Testing with `cds.test`
@@ -69,7 +70,7 @@ describe ('browse books', ()=>{
 [This is an excerpt from *capire/bookstore/test/odata.test.js*](https://github.com/capire/bookstore/blob/main/test/odata.test.js){.learn-more}
 
 
-Let's analyze the highlighted the code above line by line:
+Let's analyze the highlighted code above line by line:
 
 
 ```js :line-numbers=2
@@ -162,6 +163,16 @@ cds test
 ```
 
 The last one, `cds test` is a thin wrapper around [Node's built-in test runner](https://nodejs.org/api/test.html), which makes it easier to fetch tests and provides a cleaner output.
+
+#### Testing with Cloud Services
+
+To run integration tests against cloud services (for example, SAP HANA), wrap the test execution with `cds bind --exec`:
+
+```sh
+cds bind --exec -- node --test
+```
+
+[Learn more about hybrid testing with `cds bind`.](../tools/cds-bind#integration-tests){.learn-more}
 
 ::: tip Writing runner-agnostic tests
 To keep your tests portable across different test runners, it's recommended to avoid using runner-specific features and stick to the common APIs provided by `cds.test`, in particular via [`cds.test.expect`](#expect), which are designed to work across different runners. This way, you can easily switch between different test runners as shown above without having to change your test code. -> Learn more in section [Runner-Agnostic Tests](#runner-agnostic-tests) below.
@@ -645,9 +656,9 @@ Note that by default, Axios throws errors for status codes `< 200` and `>= 300`.
 
 ### Runner-Agnostic Tests
 
-To keep your tests portable across different test runners, it's recommended to avoid using runner-specific features and stick to the common APIs provided by by `cds.test`.
+To keep your tests portable across different test runners, it's recommended to avoid using runner-specific features and stick to the common APIs provided by `cds.test`.
 
-Whenever you the `@cap-js/cds-test` module is loaded through `cds.test` the following common test functions and hooks are made available in test scope, and guaranteed to work in the same way, regardless of the test runner you're using:
+Whenever the `@cap-js/cds-test` module is loaded through `cds.test` the following common test functions and hooks are made available in test scope, and guaranteed to work in the same way, regardless of the test runner you're using:
 
 - The [`describe`](https://vitest.dev/api/describe) function for grouping tests
 - The [`test`/`it`](https://vitest.dev/api/test) function for defining test cases

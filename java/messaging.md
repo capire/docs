@@ -1,8 +1,6 @@
 ---
-synopsis: >
-  CAP Messaging provides support for publish-subscribe-based messaging, which is an asynchronous communication pattern well suited for scenarios where a sender wants to send out information to one or many receivers that are potentially unknown and/or unavailable at the time of sending.
-
-status: released
+description: >
+  How CAP's publish-subscribe-based Messaging support enables asynchronous communication with one or many receivers that may be unknown or unavailable at the time of sending.
 ---
 
 <script setup>
@@ -25,7 +23,7 @@ status: released
   }
 </style>
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 In contrast, the nature of synchronous communication between services can be disadvantageous depending on the desired information flow, for example, sender and receiver need to be available at the time of the request. The sender needs to know the receiver and how to call it, and that communication per request is usually point-to-point only.
 
@@ -282,6 +280,26 @@ cds:
   messaging.services:
   - name: "messaging-name"
     kind: "enterprise-messaging"
+```
+:::
+
+#### Configuring Event Mesh in SAP Integration Suite Support <Beta />
+
+[Event Mesh in SAP Integration Suite](https://www.sap.com/products/technology-platform/integration-suite.html) is supported through the same `cds-feature-enterprise-messaging` plugin, so no additional dependency is needed. Bind a service instance of type `event-mesh-message-client` and choose one of two kinds, `event-mesh` or `event-mesh-shared`. In CAP Java both behave identically and connect to the broker over AMQP, the `-shared` suffix mirrors the classic `enterprise-messaging` / `enterprise-messaging-shared` naming. Note that the kind is used to look up the config so use it consistently.
+
+::: code-group
+```xml [srv/pom.xml]
+<dependency>
+  <groupId>com.sap.cds</groupId>
+  <artifactId>cds-feature-enterprise-messaging</artifactId>
+  <scope>runtime</scope>
+</dependency>
+```
+```yaml [srv/src/main/resources/application.yaml]
+cds:
+  messaging.services:
+  - name: "messaging-name"
+    kind: "event-mesh"        # or: event-mesh-shared
 ```
 :::
 

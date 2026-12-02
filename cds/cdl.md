@@ -1,7 +1,6 @@
 ---
-# shorty: Definition Language
-synopsis: >
-  Specification of the definition language used to model data models and services in an easy and user-centric syntax. Includes a reference and overview of all CDS concepts and features with compact examples.
+description: >
+  Specification of the definition language used to model data models and services in an easy, user-centric syntax, including a reference and overview of all CDS concepts and features with compact examples.
 #permalink: /cds/cdl/
 uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/855e00bd559742a3b8276fbed4af1008.html
 ---
@@ -11,7 +10,7 @@ uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/
 
 
 
-The *Conceptual Definition Language (CDL)* is a human-readable language for defining CDS models. Sources are commonly provided in files with`.cds` extensions and get compiled into [CSN representations](csn). Following sections provide a reference of all language constructs in CDL, which also serves as a reference of all corresponding CDS concepts and features.
+The *Conceptual Definition Language (CDL)* is a human-readable language for defining CDS models. Sources are commonly provided in files with `.cds` extensions and get compiled into [CSN representations](csn). Following sections provide a reference of all language constructs in CDL, which also serves as a reference of all corresponding CDS concepts and features.
 
 
 
@@ -146,10 +145,9 @@ Within those strings, escape sequences from JavaScript, such as `\t` or `\u0020`
 
 #### The `using` Directive {#using}
 
-Using directives allow to import definitions from other CDS models. As shown in line 3 below, you optionally can specify local aliases to be used subsequently. You can import single definitions as well as several ones with a common namespace prefix.
+Using directives allow you to import definitions from other CDS models. As shown in line 3 below, you optionally can specify local aliases to be used subsequently. You can import single definitions as well as several ones with a common namespace prefix.
 
-::: code-group
-
+```cds
 using foo.bar.scoped.Bar from './contexts';
 using foo.bar.scoped.nested from './contexts';
 using foo.bar.scoped.nested as animal from './contexts';
@@ -158,8 +156,6 @@ entity Car : Bar {}            //> : foo.bar.scoped.Bar
 entity Moo : nested.Zoo {}     //> : foo.bar.scoped.nested.Zoo
 entity Zoo : animal.Zoo {}     //> : foo.bar.scoped.nested.Zoo
 ```
-
-:::
 
 Multiple named imports through ES6-like deconstructors:
 
@@ -285,7 +281,7 @@ CDL supports line-end, block comments, and *doc* comments as in Java and JavaScr
 /** doc comment */
 ```
 
-#### Doc Comments 
+#### Doc Comments
 
 A multi-line comment of the form `/** … */` at an [annotation position](#annotation-targets) is considered a *doc comment*:
 
@@ -377,7 +373,7 @@ define entity Employees {
 {#types}
 
 You can declare custom types to reuse later on, for example, for elements in entity definitions.
-Custom-defined types can be simple, that is derived from one of the predefined types, structured types or [Associations](#associations).
+Custom-defined types can be simple, that is, derived from one of the predefined types, structured types or [Associations](#associations).
 
 ```cds
 define type User : String(111);
@@ -451,7 +447,7 @@ type EmailAddress : { kind:String; address:String; }
 
 > Keywords `many` and `array of` are mere syntax variants with identical semantics and implementations.
 
-When deployed to SQL databases, such fields are mapped to [LargeString](./types) columns and the data is stored denormalized as JSON array. 
+When deployed to SQL databases, such fields are mapped to [LargeString](./types) columns and the data is stored denormalized as JSON array.
 With OData V4, arrayed types are rendered as `Collection` in the EDM(X).
 
 
@@ -483,7 +479,7 @@ entity Bar {
 
 An element definition can be prefixed with modifier keyword `virtual`. This keyword indicates that this element isn't added to persistent artifacts, that is, tables or views in SQL databases. Virtual elements are part of OData metadata.
 
-By default, virtual elements are annotated with `@Core.Computed: true`, not writable for the client and will be [silently ignored](../guides/services/constraints#readonly). This means also, that they are not accessible in custom event handlers. If you want to make virtual elements writable for the client, you explicitly need to annotate these elements with `@Core.Computed: false`. Still those elements are not persisted and therefore, for example, not sortable or filterable. Further, during read requests, you need to provide values for all virtual elements. You can do this by using post-processing in an `after` handler.
+By default, virtual elements are annotated with `@Core.Computed: true`, are not writable for the client and will be [silently ignored](../guides/services/constraints#readonly). This means also, that they are not accessible in custom event handlers. If you want to make virtual elements writable for the client, you explicitly need to annotate these elements with `@Core.Computed: false`. Still those elements are not persisted and therefore, for example, not sortable or filterable. Further, during read requests, you need to provide values for all virtual elements. You can do this by using post-processing in an `after` handler.
 
 ```cds
 entity Employees {
@@ -858,7 +854,7 @@ Result result = service.run(Select.from("UsingView"), params);
 
 ### Runtime Views { #runtimeviews }
 
-To add or update CDS views without redeploying the database schema, annotate them with [@cds.persistence.skip](../guides/databases/cdl-to-ddl#cdspersistenceskip). This advises the CDS compiler to skip generating database views for these CDS views. Instead, CAP resolves them *at runtime* on each request. 
+To add or update CDS views without redeploying the database schema, annotate them with [@cds.persistence.skip](../guides/databases/cdl-to-ddl#cdspersistenceskip). This advises the CDS compiler to skip generating database views for these CDS views. Instead, CAP resolves them *at runtime* on each request.
 
 Runtime views must be simple [projections](#as-projection-on), not using *aggregations*, *join*, *union* or *subqueries* in the *from* clause, but may have a *where* condition if they are only used to read.
 
@@ -934,7 +930,7 @@ entity Addresses {
 ```
 
 
-### Managed (To-One) Associations 
+### Managed (To-One) Associations
 ###### managed-associations
 
 For to-one associations, CDS can automatically resolve and add requisite foreign key elements from the target's primary keys and implicitly add respective join conditions.
@@ -982,7 +978,7 @@ entity Addresses {
 
 ### Many-to-many Associations
 
-For many-to-many association, follow the common practice of resolving logical many-to-many relationships into two one-to-many associations using a link entity to connect both.
+For many-to-many associations, follow the common practice of resolving logical many-to-many relationships into two one-to-many associations using a link entity to connect both.
 For example:
 
 ```cds
@@ -1053,7 +1049,7 @@ entity Orders {
 };
 ```
 
-Managed Compositions are mostly syntactical sugar: Behind the scenes, they are unfolded to the [unmanaged equivalent as shown above](#compositions)
+Managed Compositions are mostly syntactic sugar: Behind the scenes, they are unfolded to the [unmanaged equivalent as shown above](#compositions)
 by automatically adding a new entity, the name of which being constructed as a [scoped name](#scoped-names) from the name of parent entity, followed by the name of the composition element,
 that is `Orders.Items` in the previous example.
 You can safely use this name at other places, for example to define an association to the generated child entity:
@@ -1154,7 +1150,7 @@ entity P_Authors as projection on Authors {
 In this example, in addition to `books` projection `P_Authors` has a new association `availableBooks`
 that points only to those books where `stock > 0`.
 
-If the filter condition effectively reduces the cardinality of the association
+If the filter condition effectively reduces the cardinality of the association (or composition)
 to one, you should make this explicit in the filter by adding a `1:` before the condition:
 
 ```cds
@@ -1163,6 +1159,12 @@ entity P_Employees as projection on Employees {
   addresses[1: kind='home'] as homeAddress  // homeAddress is to-one
 }
 ```
+
+::: warning `:1` doesn't itself reduce the cardinality
+The `:1` syntax itself has no effect on the cardinality. It is only an information by the developer
+that the specified condition reduces the cardinality of the association or composition to one.
+:::
+
 
 Filters usually are provided only for to-many associations, which usually are unmanaged.
 Thus publishing with a filter is almost exclusively used for unmanaged associations.
@@ -1223,7 +1225,7 @@ Annotations in CDL are prefixed with an `@` character and can be placed before a
 }
 ```
 
-Multiple annotations can be placed in each spot separated by whitespaces or enclosed in `@(...)` and separated by comma - like the following are equivalent:
+Multiple annotations can be placed in each spot separated by whitespaces or enclosed in `@(...)` and separated by commas - like the following are equivalent:
 
 ```cds
 entity Foo @(
@@ -1689,7 +1691,7 @@ annotate TravelService.Travel with @UI.LineItem: [
 ```
 
 ::: tip
-Only direct annotations can be extended using `...`. It's not supported to extend propagated annotations, for example, from aspects or types.
+Only direct annotations can be extended using `...`. Extending propagated annotations is not supported, for example, from aspects or types.
 :::
 
 <br>
@@ -1897,7 +1899,7 @@ service SomeService {
 }
 ```
 
-The endpoint of the exposed service is constructed by its name, following some conventions (the string `service` is dropped and kebab-case is enforced). If you want to overwrite the path, you can add the `@path` annotation as follows:
+The endpoint of the exposed service is constructed by its name, following some conventions (the string `service` is dropped and kebab-case is enforced). If you want to override the path, you can add the `@path` annotation as follows:
 
 ```cds
 @path: 'myCustomServicePath'
@@ -2038,7 +2040,9 @@ service AdminService {
 ### Auto-Exposed Entities
 {#auto-expose}
 
-Annotate entities with `@cds.autoexpose` to automatically expose them in services containing entities with associations referring to them.
+Annotate entities with `@cds.autoexpose` to auto-expose them in services that contain entities with associations referring to them. Composition targets are auto-exposed without an annotation.
+
+#### Using @cds.autoexpose
 
 For example, given the following entity definitions:
 
@@ -2064,16 +2068,16 @@ service Zoo {
 }
 ```
 
-... would result in the service being automatically extended like this:
+... results in the service being automatically extended like this:
 
 ```cds
 extend service Zoo with { // auto-exposed entities:
-   @readonly entity Foo_bar as projection on Bar;
-   @readonly entity Foo_car as projection on Car;
+   entity Bar as projection on my.Bar;
+   entity Car as projection on my.Car;
 }
 ```
 
-You can still expose such entities explicitly, for example, to make them read-write:
+You can still expose such entities directly, for example, to make them read-write:
 
 ```cds
 service MyOrders {
@@ -2082,8 +2086,57 @@ service MyOrders {
 }
 ```
 
+#### Using Compositions
+
+Besides entities annotated with `@cds.autoexpose`, composition targets are auto-exposed.
+
+Example:
+```cds
+// schema.cds
+namespace travels;
+entity Travels {
+  key id : Integer;
+  bookings : Composition of many Bookings on Bookings.Travel = $self;
+}
+entity Bookings {
+  key Travel      : Association to Travels;
+  key Pos         : Integer;
+}
+```
+
+When `Travels` is exposed in a service ...
+
+```cds
+using { travels } from './schema.cds';
+service TravelService {
+  entity Travels as projection on travels.Travels
+}
+```
+
+... the composition target `Bookings` is auto-exposed as follows:
+
+```cds
+extend service TravelService with { // auto-exposed entity:
+   entity Bookings as projection on travels.Bookings;
+}
+```
+
 [Learn more about **CodeLists in `@sap/cds/common`**.](./common#code-lists){.learn-more}
 
+
+#### Switch Off Auto-Exposure
+
+To switch off auto-exposure of entities annotated with `@cds.autoexpose` in a service, annotate the service with `@cds.autoexpose: false`:
+```cds
+@cds.autoexpose: false
+service Zoo {
+  // ...
+  // Bar and Car are not auto-exposed in this service
+}
+```
+
+>[!important] Not valid for compositions
+> The `@cds.autoexpose: false` annotation does not affect auto-exposure of composition targets.
 
 
 ### Custom Actions and Functions {#actions}

@@ -1,7 +1,6 @@
 ---
-synopsis: >
+description: >
   Presents a set of recommended tools that help to understand the current status of running CAP services.
-status: released
 ---
 
 # Observability
@@ -11,7 +10,7 @@ status: released
   }
 </style>
 
-{{ $frontmatter.synopsis }}
+{{ $frontmatter.description }}
 
 ## Logging { #logging}
 
@@ -271,7 +270,7 @@ cds:
 ```
 
 ::: tip
- Add an underscore at the end of the trace file's name. It helps redability by separating the string of numbers that the JDBC tracing process appends for the epoch timestamp.
+ Add an underscore at the end of the trace file's name. It helps readability by separating the string of numbers that the JDBC tracing process appends for the epoch timestamp.
 
 ```sh
 ~/jdbctraces/ $ ls
@@ -505,6 +504,10 @@ By default, instrumentation for CAP-specific components is disabled, so that no 
 | `com.sap.cds.otel.span.CQN`                    | `INFO`         | Spans for executed CQN statement.                          |
 | `com.sap.cds.otel.span.OutboxCollector`        | `INFO`         | Spans for execution of the transactional outbox collector. |
 | `com.sap.cds.otel.span.DraftGarbageCollection` | `INFO`         | Spans for execution of the draft garbage collection.       |
+| `com.sap.cds.otel.span.ChatModel`              | `INFO`         | Spans for individual LLM chat model calls (AI integration). |
+| `com.sap.cds.otel.span.Agent`                  | `INFO`         | Spans for AI agent invocations (AI integration).           |
+| `com.sap.cds.otel.span.ToolExecution`          | `INFO`         | Spans for tool executions during an agent invocation (AI integration). |
+| `com.sap.cds.otel.span.McpServer`              | `INFO`         | Spans for inbound MCP server requests.                     |
 | `com.sap.cds.otel.span.RequestContext`         | `DEBUG`        | Spans for each Request Context.                            |
 | `com.sap.cds.otel.span.ChangeSetContext`       | `DEBUG`        | Spans for each ChangeSet Context.                          |
 | `com.sap.cds.otel.span.Emit`                   | `DEBUG`        | Spans for dispatching events in the CAP runtime.           |
@@ -608,6 +611,56 @@ class CatalogServiceHandler implements EventHandler {
    }
 }
 ```
+
+
+#### Dev Trace Output { #dev-trace-output }
+
+In non-production profiles, CAP Java automatically logs completed request traces as indented timing trees to the console. This gives immediate visibility into which services, handlers, and database queries contribute to request latency — without any external tooling or agent setup.
+
+::: tip
+This feature is auto-enabled in development and disabled when the OpenTelemetry Java Agent is detected or in production profiles. No dependencies or JVM flags are required.
+:::
+
+##### Example Output
+
+A request to `GET /odata/v4/CatalogService/Books` produces:
+
+```log
+elapsed times (trace 4a1f7b2c...):
+     0.00 →   26.34 =   26.34 ms  RequestContext 1  [tenant=t1]
+     0.12 →   25.89 =   25.77 ms    CatalogService (READ)  [entity=Books]
+     1.45 →   24.20 =   22.75 ms      PersistenceService (READ)
+     2.10 →   23.80 =   21.70 ms        CQN SELECT CatalogService.Books
+```
+
+##### Configuration
+
+The feature is controlled by <Config java>cds.telemetry.dev-output.enabled</Config>:
+
+| Value | Behavior |
+|-------|----------|
+| _not set_ | Auto-enabled in non-production when no OTel agent is detected |
+| `true` | Enabled (unless OTel agent is present) |
+| `false` | Disabled |
+
+To suppress the trace output via log level instead:
+
+```properties
+logging.level.com.sap.cds.telemetry=WARN
+```
+
+##### Relationship to the OpenTelemetry Java Agent
+
+The dev trace output and the [OpenTelemetry Java Agent](#agent-extension) serve complementary purposes:
+
+| | Dev Trace Output | OpenTelemetry Java Agent |
+|---|---|---|
+| **Use case** | Local development | Production observability |
+| **Setup** | Zero config | Agent JAR + exporter config |
+| **Span level** | CAP services, handlers, CQN | JVM frameworks (Spring MVC, JDBC) |
+| **Output** | Console log | Jaeger, Dynatrace, Cloud Logging |
+
+When the OpenTelemetry Java Agent is detected at startup, the dev trace output is automatically disabled to avoid conflicts.
 
 
 ### Dynatrace { #dynatrace }
