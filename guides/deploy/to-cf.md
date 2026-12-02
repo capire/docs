@@ -85,8 +85,6 @@ npm i -g mbt
 
 > On Windows, [`GNU Make` is required in addition](https://sap.github.io/cloud-mta-build-tool/makefile/). Open a new terminal after installation to use it.
 
-[See the MTA Build Tool's documentation for details.](https://sap.github.io/cloud-mta-build-tool/download){.learn-more}
-
 #### 4. Cloud Foundry CLI w/ MTA Plugins {#cf-cli}
 
 Run `cf -v` in a terminal to check whether you've installed version **8** or higher. If not, install or update it as follows:
