@@ -101,9 +101,6 @@ npm i -g mbt
 ```
 ```PowerShell [Windows]
 npm i -g mbt
-
-# The MTA Build Tool requires GNU Make on Windows
-winget install --silent --exact --id ezwinports.make
 ```
 :::
 
