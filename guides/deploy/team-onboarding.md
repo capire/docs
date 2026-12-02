@@ -4,7 +4,7 @@ description: >
 status: released
 ---
 
-# Team Onboarding
+# SAP BTP Setup
 
 {{ $frontmatter.description }}
 
