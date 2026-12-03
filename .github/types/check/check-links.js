@@ -1,3 +1,4 @@
+// Checks guide links against published type-reference pages and API anchors.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -1,3 +1,4 @@
+// Installs locked source packages from npm without executing lifecycle scripts.
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 

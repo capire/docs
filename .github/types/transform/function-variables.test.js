@@ -1,3 +1,4 @@
+// Tests function-variable presentation without changing source declarations or references.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import fs from 'node:fs/promises'

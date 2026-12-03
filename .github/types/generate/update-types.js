@@ -1,3 +1,4 @@
+// Installs source packages, generates type-reference Markdown, and records its manifest.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createRequire } from 'node:module'

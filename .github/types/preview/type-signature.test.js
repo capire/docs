@@ -1,3 +1,4 @@
+// Tests signature preview extraction, safe highlighting, and reference lookup.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createSSRApp, h } from 'vue'

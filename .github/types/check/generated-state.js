@@ -1,3 +1,4 @@
+// Records and verifies the source versions and checksums of committed type references.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'

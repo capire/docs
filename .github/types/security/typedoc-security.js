@@ -1,3 +1,4 @@
+// Restricts TypeDoc source access and blocks file includes and media publication.
 import { Converter } from 'typedoc'
 import { MarkdownRendererEvent } from 'typedoc-plugin-markdown'
 import { realpathSync, existsSync } from 'node:fs'

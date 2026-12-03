@@ -1,3 +1,4 @@
+// Verifies that source-package installation cannot run lifecycle scripts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import fs from 'node:fs/promises'

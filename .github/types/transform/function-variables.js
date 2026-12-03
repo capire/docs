@@ -1,3 +1,4 @@
+// Displays pure function-valued variables as function declarations in TypeDoc.
 import { Converter, ReflectionFlag, ReflectionKind, ReflectionType } from 'typedoc'
 
 // Display pure function-valued variables as functions, without changing source

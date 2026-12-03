@@ -1,4 +1,4 @@
-// Presentation only: read TypeDoc's first declaration, never interpret it as code.
+// Extracts inert signature previews, resolves reference filenames, and excludes preview icons from the TOC.
 export function signatureFromMarkdown(markdown, anchor) {
     let source = markdown.replace(/\r\n/g, '\n')
     if (anchor) {

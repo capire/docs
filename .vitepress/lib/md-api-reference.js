@@ -1,3 +1,4 @@
+// Sanitizes generated API references and disables executable Markdown features.
 import sanitizeHtml from 'sanitize-html'
 import { highlightingStyles } from './type-highlighting.js'
 

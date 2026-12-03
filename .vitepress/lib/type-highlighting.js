@@ -1,3 +1,4 @@
+// Allows safe highlighting colors in reference pages and signature previews.
 const color = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
 
 // Only palette colors may survive final HTML sanitization.

@@ -1,3 +1,4 @@
+// Tests that package documentation stays inert and cannot expose build-host files.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import fs from 'node:fs/promises'
