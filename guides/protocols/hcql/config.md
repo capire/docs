@@ -25,7 +25,7 @@ Configure these settings under <Config>`cds.protocols.hcql.allows`</Config> **be
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `cql.json` | `true` | Enable CQL JSON envelopes |
-| `cql.text` | `true` | Enable the `text/plain` CQL body parser |
+| `cql.text` | `false` | Enable the `text/plain` CQL body parser |
 | `cqn.json` | `true` | Enable bare or wrapped JSON CQN queries |
 
 - CQL JSON envelopes remain enabled if either `cql.json` or `cql.text` is true; disable both to disable CQL.
