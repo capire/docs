@@ -8,6 +8,7 @@ import { promisify } from 'node:util'
 import { installSources } from './install-sources.js'
 import { reportTypeLinks } from '../check/check-links.js'
 import { writeGeneratedState } from '../check/generated-state.js'
+import { publishOutput } from './publish-output.js'
 
 const exec = promisify(execFile)
 const TYPES = fileURLToPath(new URL('..', import.meta.url))
@@ -30,19 +31,21 @@ try {
     const relative = path.relative(packageDir, declaration)
     if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Typings must stay inside the package')
 
-    await fs.rm(path.resolve(TYPES, config.out), { recursive: true, force: true })
-    const { stdout, stderr } = await exec(process.execPath, [
-        fileURLToPath(new URL('./bin/typedoc', import.meta.resolve('typedoc/package.json'))),
-        '--options', configPath,
-        '--entryPoints', declaration, ...config.entryPoints.map(entry => path.resolve(TYPES, entry)),
-    ], { maxBuffer: 10 * 1024 * 1024 })
-    if (stdout) process.stdout.write(stdout)
-    if (stderr) process.stderr.write(stderr)
-    await reportTypeLinks(ROOT)
-    await writeGeneratedState(ROOT)
+    await publishOutput(path.resolve(TYPES, config.out), path.join(TYPES, '.temp'), async output => {
+        const { stdout, stderr } = await exec(process.execPath, [
+            fileURLToPath(new URL('./bin/typedoc', import.meta.resolve('typedoc/package.json'))),
+            '--options', configPath,
+            '--out', output,
+            '--entryPoints', declaration, ...config.entryPoints.map(entry => path.resolve(TYPES, entry)),
+        ], { maxBuffer: 10 * 1024 * 1024 })
+        if (stdout) process.stdout.write(stdout)
+        if (stderr) process.stderr.write(stderr)
+        await reportTypeLinks(ROOT, output)
+        await writeGeneratedState(ROOT, output)
+    })
 } catch (error) {
     console.error(error.message) // eslint-disable-line no-console
     if (error.stdout) process.stdout.write(error.stdout)
     if (error.stderr) process.stderr.write(error.stderr)
-    process.exit(error.code ?? 1)
+    process.exit(typeof error.code === 'number' ? error.code : 1)
 }

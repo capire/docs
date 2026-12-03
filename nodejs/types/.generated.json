@@ -1,10 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "notice": "GENERATED DIRECTORY — do not edit Markdown manually. Run npm run types:generate.",
   "sourceVersions": {
     "@cap-js/cds-types": "0.20.0",
     "@sap/cds-dk": "10.2.1"
   },
-  "inputsSha256": "2dcc20e81d9070762d698798034cbf552cb73c5adc8d1bd6f0f0940f83732a3a",
-  "markdownSha256": "972c4af49b35d6e75e1e4eed584e564cadc96ac0781342fb3ae73c491b77d122"
+  "inputsSha256": "d98fa82dcd4c0f3525bc63d60c77c999da7c19dc52639c8293bee29c38dbf7b9",
+  "markdownSha256": "c3caa46019e68ac46b31eb88daf2ec067f57ef0b680710deebecab882d387098"
 }

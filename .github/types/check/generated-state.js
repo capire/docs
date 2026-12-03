@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { generationToolchain } from './toolchain.js'
 
 const MANIFEST = 'nodejs/types/.generated.json'
 const REGENERATE = 'Run npm run types:generate and commit nodejs/types/.'
@@ -10,7 +11,7 @@ const REGENERATE = 'Run npm run types:generate and commit nodejs/types/.'
 async function filesIn(directory) {
     const files = []
     for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
-        if (entry.name === 'node_modules') continue
+        if (['node_modules', '.temp'].includes(entry.name)) continue
         const file = path.join(directory, entry.name)
         if (entry.isDirectory()) files.push(...await filesIn(file))
         else if (entry.isFile()) files.push(file)
@@ -27,7 +28,7 @@ async function digest(root, files) {
     return hash.digest('hex')
 }
 
-export async function generatedState(root) {
+export async function generatedState(root, outputDirectory = path.join(root, 'nodejs/types')) {
     const types = path.join(root, '.github/types')
     const declared = JSON.parse(await fs.readFile(path.join(types, 'package.json'), 'utf8')).dependencies
     const locked = JSON.parse(await fs.readFile(path.join(types, 'package-lock.json'), 'utf8')).packages
@@ -41,24 +42,27 @@ export async function generatedState(root) {
     // toolchain, not just package versions. Never read installed source files.
     const inputs = (await filesIn(types)).filter(file => {
         const name = path.basename(file)
-        return !name.endsWith('.test.js') && name !== 'check-links.js'
+        const relative = path.relative(types, file).split(path.sep).join('/')
+        return !name.endsWith('.test.js') && !relative.startsWith('check/') && !relative.startsWith('preview/')
+            && !relative.endsWith('update-sources.js')
             && (/\.(?:js|json)$/.test(name) || name === '.npmrc')
     })
-    inputs.push(path.join(root, 'package-lock.json'))
-    const output = (await filesIn(path.join(root, 'nodejs/types'))).filter(file => file.endsWith('.md'))
+    const toolchain = generationToolchain(JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8')).packages)
+    const inputHash = createHash('sha256').update(await digest(root, inputs)).update(JSON.stringify(toolchain)).digest('hex')
+    const output = (await filesIn(outputDirectory)).filter(file => file.endsWith('.md'))
     if (!output.length) throw new Error(`No generated type references found. ${REGENERATE}`)
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         notice: 'GENERATED DIRECTORY — do not edit Markdown manually. Run npm run types:generate.',
         sourceVersions: versions,
-        inputsSha256: await digest(root, inputs),
-        markdownSha256: await digest(root, output),
+        inputsSha256: inputHash,
+        markdownSha256: await digest(outputDirectory, output),
     }
 }
 
-export async function writeGeneratedState(root) {
-    const state = await generatedState(root)
-    await fs.writeFile(path.join(root, MANIFEST), JSON.stringify(state, null, 2) + '\n')
+export async function writeGeneratedState(root, outputDirectory = path.join(root, 'nodejs/types')) {
+    const state = await generatedState(root, outputDirectory)
+    await fs.writeFile(path.join(outputDirectory, '.generated.json'), JSON.stringify(state, null, 2) + '\n')
 }
 
 export async function checkGeneratedState(root) {

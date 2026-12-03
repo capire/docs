@@ -6,6 +6,7 @@ import { renderToString } from 'vue/server-renderer'
 import { install, signatureFromMarkdown, typeReferenceFilename } from '../../../.vitepress/lib/type-signature.js'
 import { highlightedTokenStyle } from '../../../.vitepress/lib/type-highlighting.js'
 import { codeToTokens } from 'shiki'
+import { escapeDismiss } from '../../../.vitepress/lib/escape-dismiss.js'
 
 test('preview reads TypeDoc signatures without maintaining declaration copies', () => {
     const source = '# Variable: serve\n\n> `const` **serve**: (`service`: `string`) => `Promise`\\<[`cds_services`](services.md)\\> & [`cds_serve_fluent`](fluent.md)\n\nDescription'
@@ -75,4 +76,26 @@ test('interactive icons are not copied into the inline table of contents', () =>
     const md = { renderer: { rules: { toc_body: () => '<a href="#serve">serve <TypeScriptReference href="/nodejs/types/serve" /></a>' } } }
     install(md)
     assert.equal(md.renderer.rules.toc_body(), '<a href="#serve">serve </a>')
+})
+
+test('Escape dismisses pointer-opened previews from the global target and cleans up', () => {
+    const window = new EventTarget()
+    let visible = true
+    let closed = 0
+    const stop = escapeDismiss(window, () => visible, () => { visible = false; closed++ })
+    const key = value => {
+        const event = new Event('keydown')
+        Object.defineProperty(event, 'key', { value })
+        window.dispatchEvent(event)
+    }
+    key('Enter')
+    assert.equal(closed, 0)
+    key('Escape')
+    assert.equal(closed, 1)
+    key('Escape')
+    assert.equal(closed, 1)
+    visible = true
+    stop()
+    key('Escape')
+    assert.equal(closed, 1)
 })

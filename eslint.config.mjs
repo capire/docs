@@ -6,7 +6,11 @@ export default [
     ignores: [
       '**/.vitepress/dist/**',
       '**/.vitepress/cache/**',
-      '**/.github/**'
+      '**/.github/**/*',
+      '!**/.github/types/',
+      '!**/.github/types/**',
+      '**/node_modules/**',
+      '**/.temp/**'
     ],
   },
   ...cds.recommended,

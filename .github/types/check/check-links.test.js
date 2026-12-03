@@ -37,9 +37,48 @@ test('collects Markdown, reference-style, and static component links, not exampl
     assert.deepEqual(collectLinks(source, md), [
         { href: '/nodejs/types/Function.one', line: 2 },
         { href: '/nodejs/types/Function.two', line: 4 },
-        { href: '/nodejs/types/Function.three#api-call', line: 8 },
-        { href: '/docs/nodejs/types/Function.four.html', line: 10 },
+        { href: '/nodejs/types/Function.three#api-call', line: 8, html: true, component: true },
+        { href: '/docs/nodejs/types/Function.four.html', line: 10, html: true },
     ])
+})
+
+test('checks production origins, malformed component URLs, and nested included links', async t => {
+    const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'included-type-links-'))
+    t.after(() => fs.rm(root, { recursive: true, force: true }))
+    await fs.mkdir(path.join(root, 'guides/parts'), { recursive: true })
+    await fs.mkdir(path.join(root, 'nodejs/types'), { recursive: true })
+    await fs.writeFile(path.join(root, 'guides/guide.md'), `[production](https://cap.js.org/nodejs/types/missing)
+[configured](https://docs.example.org/docs/nodejs/types/missing)
+<TypeScriptReference href="/nodejs/type/missing" />
+<TypeScriptReference href="/nodejs/types/Function.valid.md" />
+<!-- @include: ./parts/part.md -->
+`)
+    await fs.writeFile(path.join(root, 'guides/parts/part.md'), `[valid](../../nodejs/types/Function.valid)
+[missing](../../nodejs/types/missing)
+<!-- @include: ./nested.md{2,2} -->
+`)
+    await fs.writeFile(path.join(root, 'guides/parts/nested.md'), '# Part\n[missing](/nodejs/types/nested-missing)\n[excluded](/nodejs/types/excluded)\n')
+    await fs.writeFile(path.join(root, 'nodejs/types/Function.valid.md'), '# API\n')
+    const result = await checkTypeLinks({
+        srcDir: root, pages: ['guides/guide.md', 'nodejs/types/Function.valid.md'],
+        site: { base: '/docs/', themeConfig: { capire: { siteURL: 'https://docs.example.org/docs/' } } },
+    }, await createMarkdownRenderer(root))
+    assert.equal(result.references.length, 7)
+    assert.equal(result.errors.length, 6)
+    assert(result.errors.some(error => error.file === 'guides/parts/part.md' && error.line === 2))
+    assert(result.errors.some(error => error.file === 'guides/parts/nested.md' && error.line === 2))
+    assert(!result.references.some(reference => reference.href.includes('/excluded')))
+})
+
+test('staged targets replace old generated pages during validation', async t => {
+    const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'staged-type-links-'))
+    t.after(() => fs.rm(root, { recursive: true, force: true }))
+    await fs.mkdir(path.join(root, 'nodejs/types'), { recursive: true })
+    await fs.mkdir(path.join(root, 'staged'))
+    await fs.writeFile(path.join(root, 'guide.md'), '[new](/nodejs/types/New#api-call)\n')
+    await fs.writeFile(path.join(root, 'staged/New.md'), '# New\n\n<a id="api-call"></a>\n')
+    const result = await checkTypeLinks({ srcDir: root, pages: ['guide.md', 'nodejs/types/New.md'], site: { base: '/' } }, await createMarkdownRenderer(root), path.join(root, 'staged'))
+    assert.deepEqual(result.errors, [])
 })
 
 test('checks all published guides, rewritten routes, relative links, obsolete pages, and API anchors', async t => {

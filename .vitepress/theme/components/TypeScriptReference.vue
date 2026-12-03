@@ -1,7 +1,6 @@
 <template>
   <span class="typescript-reference ignore-header"
-    @mouseenter="activate('icon', true)" @mouseleave="activate('icon', false)"
-    @keydown.esc.prevent.stop="close">
+    @mouseenter="activate('icon', true)" @mouseleave="activate('icon', false)">
     <a ref="icon" :href="withBase(href)" aria-label="TypeScript API reference"
       :aria-describedby="visible ? tooltipId : undefined"
       @focus="activate('focus', true)" @blur="activate('focus', false)" @click="close">
@@ -25,6 +24,7 @@ import { useData, useRoute, withBase } from 'vitepress'
 import type { ThemedToken } from 'shiki'
 import { signatureFromMarkdown, typeReferenceFilename } from '../../lib/type-signature.js'
 import { highlightedTokenStyle } from '../../lib/type-highlighting.js'
+import { escapeDismiss } from '../../lib/escape-dismiss.js'
 
 const props = defineProps<{ href: string }>()
 // Lazy raw imports work in both dev and static builds. Markdown is loaded as a
@@ -41,6 +41,7 @@ const active = reactive({ icon: false, focus: false, tooltip: false })
 const position = ref({ left: '0px', top: '0px' })
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 let loading = false
+let stopEscape: (() => void) | undefined
 
 function reposition() {
   if (!visible.value || !icon.value || !tooltip.value) return
@@ -104,10 +105,12 @@ const route = useRoute()
 watch(() => route.path, close)
 watch(() => props.href, () => { signature.value = ''; highlighted.value = []; close() })
 onMounted(() => {
+  stopEscape = escapeDismiss(window, () => visible.value, close)
   window.addEventListener('resize', reposition)
   window.addEventListener('scroll', reposition, true)
 })
 onBeforeUnmount(() => {
+  stopEscape?.()
   clearTimeout(hideTimer)
   window.removeEventListener('resize', reposition)
   window.removeEventListener('scroll', reposition, true)

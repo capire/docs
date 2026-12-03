@@ -10,6 +10,10 @@ on:
         type: number
         default: 3
         required: true
+      regenerate:
+        description: 'Regenerate even when package versions and metadata are current'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,9 +25,6 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
       # Only execute trusted default-branch code, including for manual runs.
       - name: Checkout default branch
@@ -40,60 +41,32 @@ jobs:
         env:
           # Dispatch inputs here are strings, so an explicit "0" is preserved.
           COOLDOWN_DAYS: ${{ github.event.inputs.cooldown_days || '3' }}
+          FORCE_REGENERATE: ${{ github.event.inputs.regenerate || 'false' }}
         run: |
-          node --input-type=module <<'JS'
-          import { readFileSync } from 'node:fs'
-          import { execFileSync } from 'node:child_process'
-          const cooldownDays = Number(process.env.COOLDOWN_DAYS)
-          if (!Number.isFinite(cooldownDays) || cooldownDays < 0) throw new Error('cooldown_days must be a non-negative number')
-          const cooldownMs = cooldownDays * 24 * 60 * 60 * 1000
-          const { dependencies } = JSON.parse(readFileSync('.github/types/package.json', 'utf8'))
-          const packages = []
-          for (const name of Object.keys(dependencies).sort()) {
-            const latest = JSON.parse(execFileSync('npm', ['view', name, 'dist-tags.latest', '--json'], {
-              cwd: '.github/types', encoding: 'utf8',
-            }))
-            if (typeof latest !== 'string' || !latest) throw new Error(`No latest version for ${name}`)
-            if (latest === dependencies[name]) continue
-            if (cooldownMs > 0) {
-              const times = JSON.parse(execFileSync('npm', ['view', name, 'time', '--json'], {
-                cwd: '.github/types', encoding: 'utf8',
-              }))
-              const published = Date.parse(times[latest])
-              if (!Number.isFinite(published)) throw new Error(`Missing publication timestamp for ${name}@${latest}`)
-              if (Date.now() - published < cooldownMs) {
-                console.log(`Skipping ${name}@${latest}: release is less than ${cooldownDays} days old`)
-                continue
-              }
-            }
-            packages.push(`${name}@${latest}`)
-          }
-          if (packages.length) execFileSync('npm', [
-            'install', '--prefix', '.github/types', '--ignore-scripts', '--workspaces=false',
-            '--save-exact', '--no-audit', '--no-fund', ...packages,
-          ], { stdio: 'inherit' })
-          JS
-          if git diff --quiet -- .github/types/package.json .github/types/package-lock.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+          node .github/types/generate/update-sources.js
+      - name: Require bot credentials for PR checks
+        if: steps.sources.outputs.needs_generation == 'true'
+        env:
+          TYPES_UPDATE_TOKEN: ${{ secrets.TYPES_UPDATE_TOKEN }}
+        run: |
+          if [ -z "$TYPES_UPDATE_TOKEN" ]; then
+            echo "::error::Configure TYPES_UPDATE_TOKEN (bot token with Contents and Pull requests write access). GITHUB_TOKEN cannot trigger PR checks."
+            exit 1
           fi
       - name: Install documentation tooling
-        if: steps.sources.outputs.changed == 'true'
+        if: steps.sources.outputs.needs_generation == 'true'
         run: npm ci
       - name: Generate references and metadata
-        if: steps.sources.outputs.changed == 'true'
+        if: steps.sources.outputs.needs_generation == 'true'
         run: npm run types:generate
       - name: Validate generated update
-        if: steps.sources.outputs.changed == 'true'
+        if: steps.sources.outputs.needs_generation == 'true'
         run: npm run docs:build
       - name: Open or update the type-reference PR
-        if: steps.sources.outputs.changed == 'true'
+        if: steps.sources.outputs.needs_generation == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          # Optional fine-grained bot token enables normal PR CI triggers.
-          # GITHUB_TOKEN-created PRs do not trigger pull_request workflows.
-          token: ${{ secrets.TYPES_UPDATE_TOKEN || github.token }}
+          token: ${{ secrets.TYPES_UPDATE_TOKEN }}
           base: ${{ github.event.repository.default_branch }}
           branch: automation/type-references
           add-paths: |
@@ -103,8 +76,7 @@ jobs:
           commit-message: 'Update source packages and generated type references'
           title: 'Update type references'
           body: |
-            Updates the pinned source packages to their latest registry releases,
-            together with generated Markdown and its freshness manifest.
+            Updates or refreshes committed type references and their freshness manifest.
 
             Minimum release age: ${{ github.event.inputs.cooldown_days || '3' }} days.
 

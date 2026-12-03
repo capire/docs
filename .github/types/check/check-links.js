@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createMarkdownRenderer, resolveConfig } from 'vitepress'
 import { Parser } from 'htmlparser2'
+import { expandGuide } from './guide-includes.js'
 
 const ORIGIN = 'https://cap.cloud.sap'
 
@@ -18,8 +19,11 @@ export function collectLinks(markdown, md) {
     const lineAt = (text, offset) => text.slice(0, offset).split('\n').length - 1
     const htmlLinks = (html, line) => {
         const parser = new Parser({
-            onopentag(_name, attributes) {
-                if (attributes.href) links.push({ href: attributes.href, line: line + lineAt(html, parser.startIndex) })
+            onopentag(name, attributes) {
+                if (attributes.href) links.push({
+                    href: attributes.href, line: line + lineAt(html, parser.startIndex),
+                    html: true, ...(name === 'typescriptreference' ? { component: true } : {}),
+                })
             },
         })
         parser.end(html)
@@ -49,36 +53,55 @@ export function collectLinks(markdown, md) {
     return links
 }
 
-function typeTarget(href, guide, base) {
+function typeTarget(href, guide, base, origins, component) {
     let url
     try { url = new URL(href, ORIGIN + base + guide.replace(/^\//, '')) } catch { return null }
-    if (url.origin !== ORIGIN && !['localhost', '127.0.0.1'].includes(url.hostname)) return null
+    if (!origins.has(url.origin) && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+        return component ? { invalid: true } : null
+    }
     let pathname
     try { pathname = decodeURIComponent(url.pathname) } catch { pathname = url.pathname }
     if (base !== '/' && pathname.startsWith(base)) pathname = '/' + pathname.slice(base.length)
-    if (!/^\/(?:nodejs\/types|types\/out)(?:\/|$)/.test(pathname)) return null
+    if (!/^\/(?:nodejs\/types|types\/out)(?:\/|$)/.test(pathname)) return component ? { invalid: true } : null
+    // Unlike Markdown links, component hrefs are not rewritten by VitePress.
+    if (component && pathname.endsWith('.md')) return { invalid: true }
     return { page: route(pathname.slice(1)), anchor: url.hash.slice(1) }
 }
 
-export async function checkTypeLinks(config, md) {
+export async function checkTypeLinks(config, md, referenceDirectory) {
     const pages = new Map(config.pages.map(source => [route(config.rewrites?.map?.[source] ?? source), source]))
     const dynamic = new Map((config.dynamicRoutes ?? []).map(page => [page.path, page]))
     const readPage = source => {
+        if (referenceDirectory && source.startsWith('nodejs/types/')) return fs.readFile(path.join(referenceDirectory, source.slice('nodejs/types/'.length)), 'utf8')
         const page = dynamic.get(source)
         return page?.content !== undefined ? page.content : fs.readFile(path.join(config.srcDir, page?.route ?? source), 'utf8')
     }
     const references = []
     const errors = []
     const anchors = new Map()
+    const origins = new Set([ORIGIN, 'https://cap.js.org'])
+    for (const candidate of [process.env.SITE_HOSTNAME, config.site.themeConfig?.capire?.siteURL]) {
+        if (candidate) origins.add(new URL(candidate).origin)
+    }
     for (const source of [...config.pages].sort()) {
         const guide = '/' + (config.rewrites?.map?.[source] ?? source).replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
         if (guide.startsWith('/nodejs/types/')) continue
-        const markdown = await readPage(source)
-        for (const link of collectLinks(markdown, md)) {
-            const target = typeTarget(link.href, guide, config.site.base)
+        const expanded = await expandGuide(await readPage(source), path.join(config.srcDir, source), md, config.srcDir)
+        for (const link of collectLinks(expanded.markdown, md)) {
+            const origin = expanded.origins[link.line - 1]
+            let baseGuide = guide
+            if (origin?.rebase && !link.html && link.href.startsWith('.') && config.markdown?.include?.rebaseRelativeUrls !== false) {
+                const relative = path.relative(path.dirname(path.join(config.srcDir, source)), path.dirname(origin.file)).split(path.sep).join('/')
+                baseGuide = path.posix.join(path.posix.dirname(guide), relative, '_include_')
+            }
+            const target = typeTarget(link.href, baseGuide, config.site.base, origins, link.component)
             if (!target) continue
-            const reference = { file: source, ...link }
+            const reference = { file: origin ? path.relative(config.srcDir, origin.file).split(path.sep).join('/') : source, href: link.href, line: origin?.line ?? link.line }
             references.push(reference)
+            if (target.invalid) {
+                errors.push({ ...reference, reason: 'invalid type-reference component URL' })
+                continue
+            }
             const destination = pages.get(target.page)
             if (!destination) {
                 errors.push({ ...reference, reason: '404: no published page' })
@@ -110,10 +133,14 @@ export async function checkTypeLinks(config, md) {
     return { references, errors }
 }
 
-export async function reportTypeLinks(root) {
+export async function reportTypeLinks(root, referenceDirectory) {
     const config = await resolveConfig(root, 'serve', 'development')
+    if (referenceDirectory) {
+        config.pages = config.pages.filter(source => !source.startsWith('nodejs/types/'))
+        config.pages.push(...(await fs.readdir(referenceDirectory)).filter(file => file.endsWith('.md')).map(file => `nodejs/types/${file}`))
+    }
     const md = await createMarkdownRenderer(config.srcDir)
-    const { references, errors } = await checkTypeLinks(config, md)
+    const { references, errors } = await checkTypeLinks(config, md, referenceDirectory)
     for (const { file, line, href, reason } of errors) {
         console.error(`${file}:${line}: ${reason}: ${href}`) // eslint-disable-line no-console
     }
