@@ -1,5 +1,5 @@
 
-# [SAP BTP Setup](team-onboarding)
+# [SAP BTP Setup](sap-btp-setup)
 # [Deploy to Cloud Foundry](to-cf)
 # [Deploy to Kyma/K8s](to-kyma)
 # [Deploy with CI/CD](cicd)
