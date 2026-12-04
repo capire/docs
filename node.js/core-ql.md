@@ -47,7 +47,7 @@ await query.for(CatalogService)
 
 Supported Core QL queries are upgraded in place, preserving their CQN body, parameter metadata and selected service. Plain CQN inputs receive a new CDS wrapper. The underlying Core QL API requires an explicitly selected service; CDS queries also support the primary-database fallback and CAP's async context. Parser choice does not bypass service authorization, input validation or transactions.
 
-Use `.for(service)` to select the executing service and `.bind(...)` to supply parameter values. The legacy `.bind(service)` overload remains supported for an actual `cds.Service` instance, including a transaction. See [Binding Parameters](#binding-parameters) for the qualified scope and lifecycle limits; do not share mutable queries across overlapping executions.
+Use `.for(service)` to select the executing service and `.bind(...)` to supply parameter values. The legacy `.bind(service)` overload remains supported for an actual `cds.Service` instance, including a transaction. See [Binding Parameters](#binding-parameters) for the qualified scope and lifecycle limits.
 
 
 ## Insert, Upsert, Update, Delete
