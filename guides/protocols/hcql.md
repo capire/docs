@@ -143,7 +143,7 @@ Respect denials. [Server-owned opt-ins](./hcql/config.md#default-query-policy) a
 
 Inspect HTTP status and content type before parsing. Successful requests return JSON `{"data":...}`; failures return `{"errors":[...]}`. Optional `messages` can accompany any successful result, including nullish ones. Authentication middleware or proxies can return non-JSON errors, such as plain-text `401 Unauthorized`.
 
-- A **to-one** read with no match (`GET /Books/111`, `SELECT from Books[111]`) returns **404**.
+- A **to-one** read with no match (`GET /Books/111`, `SELECT Books[111]`) returns **404**.
 - A **to-many** read with no match returns `{"data":[]}`
 - Other nullish results return `{"data":null}`.
 - **INSERT** (POST) returns **201**; **PUT/UPSERT and PATCH** return **200**, even when PUT creates a row — do not infer creation from the status.
