@@ -45,14 +45,14 @@ Use discovered names, types, relationships and key order. Reuse metadata until t
 
 ### Choose a Request Form
 
-| Method and path | Operation | Body |
-| --- | --- | --- |
-| GET `/Books/201` | Read one row | None |
-| GET `/Books` | Read a collection | None |
-| POST `/Books` | INSERT | JSON record or array |
-| PATCH `/Books/201` | UPDATE supplied fields | JSON record |
-| PUT `/Books/201` | UPSERT | JSON record with complete keys |
-| DELETE `/Books/201` | DELETE one row | None |
+| Method and path     | Operation                  | Body                           |
+| ------------------- | -------------------------- | ------------------------------ |
+| POST `/Books`       | INSERT one or more records | JSON record, or array of which |
+| PUT `/Books`        | UPSERT one or more records | JSON record(s) with all keys   |
+| GET `/Books`        | READ many rows             | None                           |
+| GET `/Books/201`    | READ one row               | None                           |
+| PATCH `/Books/201`  | UPDATE one row             | JSON record                    |
+| DELETE `/Books/201` | DELETE one row             | None                           |
 
 REST instance routes require exactly one key; URL-encode its value. For composite-key data requests, use CQL positional keys in discovered order on the final target.
 
@@ -141,20 +141,19 @@ Respect denials. [Server-owned opt-ins](./hcql/config.md#default-query-policy) a
 
 ### Handle Responses and Errors
 
-Inspect HTTP status and content type before parsing. Query/operation results use `{ "data": ... }`; HCQL JSON errors use `{ "errors": [...] }`. Authentication middleware or proxies can return non-JSON errors, such as plain-text `401 Unauthorized`. Empty collections return `data: []`. Optional `messages` can accompany results; nullish data with messages can omit `data`.
+Inspect HTTP status and content type before parsing. Successful query/operation requests return JSON responses with `{"data":...}` shape; failed ones `{"errors":[...]}`. 
 
-**204 has no body: do not parse JSON**, including for a missing keyed read.
+**To-one** reads, such as `GET /Books/111` or `SELECT from Books[111]`, return **404** when no row matches. **To-many** reads without a match return `{"data":[]}`. Other nullish results return `{"data":null}`. Optional `messages` can accompany successful results, including nullish results. Authentication middleware or proxies can return non-JSON errors, such as plain-text `401 Unauthorized`. 
 
-| Status | Handling |
-| --- | --- |
-| 2xx | Success; INSERT normally returns 201 |
-| 204 | Nullish result without messages; no body |
-| 400 | Correct syntax, bindings, names or request form before retrying |
-| 401 | Prompt the user for authentication; do not guess credentials |
-| 403 | Respect authorization or query-policy denial |
-| 404 | Inspect write/operation path; not the normal missing-read response |
-| 405 / 415 | Use an allowed method / enabled content or query format |
-| 409 | Resolve duplicate-key or application-state conflict before retrying |
+| Status    | Handling                                                            |
+| --------- | ------------------------------------------------------------------- |
+| 2xx       | Success; INSERT returns 201                                         |
+| 400       | Correct syntax, bindings, names or request form before retrying     |
+| 401       | Prompt the user for authentication; do not guess credentials        |
+| 403       | Respect authorization or query-policy denial                        |
+| 404       | No matching row for a *to-one* SELECT, UPDATE or DELETE.            |
+| 405 / 415 | Use an allowed method / enabled content or query format             |
+| 409       | Resolve duplicate-key or application-state conflict before retrying |
 
 With local mocked authentication, passwords may be omitted when none is configured.
 
