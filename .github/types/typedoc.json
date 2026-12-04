@@ -1,0 +1,25 @@
+{
+    "$schema": "https://typedoc.org/schema.json",
+    "entryPoints": [
+        "./node_modules/@sap/cds-dk/lib/build/index.js",
+        "./node_modules/@sap/cds-dk/lib/build/plugins/plugin.js"
+    ],
+    "name": "CAP Node.js API",
+    "out": "../../nodejs/types",
+    "plugin": ["typedoc-plugin-markdown", "./security/typedoc-security.js", "./transform/function-variables.js"],
+    "tsconfig": "./tsconfig.json",
+    "basePath": "./node_modules",
+    "entryFileName": "index.md",
+    "useHTMLAnchors": true,
+    "anchorPrefix": "api-",
+    "flattenOutputFiles": true,
+    "expandParameters": true,
+    "expandObjects": true,
+    "useCodeBlocks": true,
+    "disableSources": true,
+    "skipErrorChecking": true,
+    "sanitizeComments": true,
+    "excludeInternal": true,
+    "excludeReferences": true,
+    "readme": "none"
+}

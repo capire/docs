@@ -1,0 +1,45 @@
+// Verifies that source-package installation cannot run lifecycle scripts.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { installSources } from './install-sources.js'
+
+const exec = promisify(execFile)
+
+test('locked source installation does not execute package lifecycle scripts', { timeout: 60000 }, async t => {
+    const directory = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'npm-source-security-'))
+    t.after(() => fs.rm(directory, { recursive: true, force: true }))
+    const fixture = path.join(directory, 'fixture')
+    const marker = path.join(directory, 'lifecycle-script-executed')
+    await fs.mkdir(fixture)
+    const hook = `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'executed')`
+    await fs.writeFile(path.join(fixture, 'hook.js'), hook)
+    await fs.writeFile(path.join(fixture, 'package.json'), JSON.stringify({
+        name: 'untrusted-types-fixture', version: '1.0.0',
+        scripts: { prepare: 'node hook.js', preinstall: 'node hook.js', install: 'node hook.js', postinstall: 'node hook.js' },
+    }))
+    const npm = async (args, cwd) => {
+        const cli = process.env.npm_execpath
+        const env = { ...process.env, npm_config_ignore_scripts: 'false' }
+        delete env.npm_config_workspace
+        delete env.npm_config_workspaces
+        return exec(cli ? process.execPath : 'npm', cli ? [cli, ...args] : args,
+            { cwd, env })
+    }
+    const packed = await npm(['pack', '--json', '--ignore-scripts', '--pack-destination', directory], fixture)
+    const filename = JSON.parse(packed.stdout)[0].filename
+    await fs.writeFile(path.join(directory, 'hook.js'), hook)
+    await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify({
+        name: 'source-install-test', private: true,
+        dependencies: { 'untrusted-types-fixture': `file:${filename}` },
+        scripts: { postinstall: 'node hook.js' },
+    }))
+    await npm(['install', '--package-lock-only', '--ignore-scripts', '--workspaces=false', '--no-audit', '--no-fund'], directory)
+    await installSources(directory)
+    await fs.access(path.join(directory, 'node_modules/untrusted-types-fixture/hook.js'))
+    await assert.rejects(fs.access(marker), { code: 'ENOENT' })
+})

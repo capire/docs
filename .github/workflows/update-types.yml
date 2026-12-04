@@ -1,0 +1,86 @@
+name: Update type references
+
+on:
+  schedule:
+    - cron: '23 6 * * 1' # Mondays, 06:23 UTC
+  workflow_dispatch:
+    inputs:
+      cooldown_days:
+        description: 'Minimum release age in days (0 allows immediate updates)'
+        type: number
+        default: 3
+        required: true
+      regenerate:
+        description: 'Regenerate even when package versions and metadata are current'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-type-references
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      # Only execute trusted default-branch code, including for manual runs.
+      - name: Checkout default branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Update pinned source packages from the registry
+        id: sources
+        env:
+          # Dispatch inputs here are strings, so an explicit "0" is preserved.
+          COOLDOWN_DAYS: ${{ github.event.inputs.cooldown_days || '3' }}
+          FORCE_REGENERATE: ${{ github.event.inputs.regenerate || 'false' }}
+        run: |
+          node .github/types/generate/update-sources.js
+      - name: Require bot credentials for PR checks
+        if: steps.sources.outputs.needs_generation == 'true'
+        env:
+          TYPES_UPDATE_TOKEN: ${{ secrets.TYPES_UPDATE_TOKEN }}
+        run: |
+          if [ -z "$TYPES_UPDATE_TOKEN" ]; then
+            echo "::error::Configure TYPES_UPDATE_TOKEN (bot token with Contents and Pull requests write access). GITHUB_TOKEN cannot trigger PR checks."
+            exit 1
+          fi
+      - name: Install documentation tooling
+        if: steps.sources.outputs.needs_generation == 'true'
+        run: npm ci
+      - name: Generate references and metadata
+        if: steps.sources.outputs.needs_generation == 'true'
+        run: npm run types:generate
+      - name: Validate generated update
+        if: steps.sources.outputs.needs_generation == 'true'
+        run: npm run docs:build
+      - name: Open or update the type-reference PR
+        if: steps.sources.outputs.needs_generation == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.TYPES_UPDATE_TOKEN }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: automation/type-references
+          add-paths: |
+            .github/types/package.json
+            .github/types/package-lock.json
+            nodejs/types/
+          commit-message: 'Update source packages and generated type references'
+          title: 'Update type references'
+          body: |
+            Updates or refreshes committed type references and their freshness manifest.
+
+            Minimum release age: ${{ github.event.inputs.cooldown_days || '3' }} days.
+
+            Generated with `npm run types:generate` and validated with
+            `npm run docs:build`, including freshness and guide-link checks.
+
+            This workflow reuses one update PR. Please review API changes before merging.
