@@ -256,10 +256,10 @@ UPDATE Books[201] set stock -= 1 where stock >= 1
 
 `!=` keeps rows where `x` is null; SQL-standard `<>` skips them.
 
-**SQL's standard** **operators** and predicates are supported as is:
+**SQL's standard operators** and predicates are supported as is:
 
 - `LIKE`, `BETWEEN`, `CASE WHEN`, `IN`, `IS NULL`, `IS NOT NULL`, `||`
--  Common logic, comparison, and arithmetic operators.
+- Common logic, comparison, and arithmetic operators.
 
 **Common functions:**
 
@@ -279,7 +279,9 @@ For database-specific function support and behavior, see [portable database func
 
 - `$now` — current timestamp
 - `$user.id` — current user ID
-- Usable in supported query expressions, **except** input record values; HCQL pseudo-variable allowlists apply.
+- `$locale` — current request locale
+- `$search` — full-text search; see [Full-Text Search](../hcql.md#full-text-search)
+- Usable in supported query expressions, **except** input record values. Only `$user.id` takes a dotted path; HCQL pseudo-variable allowlists apply.
 
 ```sql :cql
 SELECT from Books where createdAt < $now and createdBy = $user.id
