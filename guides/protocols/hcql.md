@@ -9,7 +9,6 @@ HCQL exposes CDS-modeled services through HTTP. Use REST-style requests for simp
 
 > [!tip]
 > - HCQL uses **Core QL**; see the [Core QL reference](./hcql/core-ql.md) for syntax and examples.
-> - This guide is written with a primary **Agents-first** focus.
 
 [[toc]]
 
@@ -23,21 +22,22 @@ Enable the protocol with this [service setup example](./hcql/serving.md).
 
 ### Quick Workflow
 
-1. Discover the endpoint and needed schema; reuse the contract.
-2. Filter, navigate and aggregate server-side.
-3. Select needed fields only and limit collections, including expands.
-4. Bind dynamic scalar inputs; use JSON for dynamic records.
-5. Check write semantics and query restrictions below.
-6. Inspect status before parsing; confirm stored state only when required.
-7. Retry only when safe to repeat.
+1. Discover the endpoint and schema once; reuse the contract.
+2. Filter, navigate and aggregate server-side; fetch only needed fields, limit collections.
+3. Bind dynamic scalars; use JSON records for dynamic writes.
+4. Check status and content type before parsing; retry only when safe to repeat.
 
 ### Discover the Service Contract
 
 Obtain the server address and HCQL endpoint from your environment or [startup output](./hcql/serving.md). All request paths below are relative to that endpoint, not the server root.
 
-Check what a service is about with `GET /`, read needed schemas together: `GET /?describe=Books,Authors,submitOrder`; use `GET /?describe=all` when the complete contract is needed. Discovery returns metadata without a `data` wrapper.
+| Use...                             | to...                                 |
+| ---------------------------------- | ------------------------------------- |
+| `GET /?describe` or just `GET /`   | check what a service is about         |
+| `GET /?describe=Books,submitOrder` | read needed schemas together          |
+| `GET /?describe=all`               | read the complete contract, if needed |
 
-In the current development runtime, discovery bypasses service-role checks; global authentication may still require login. Queries and actions remain protected by service authorization.
+> Discovery returns metadata without a `data` wrapper.
 
 Use discovered names, types, relationships and key order. Reuse metadata until the endpoint/model changes or a reference remains unresolved. See [discovery examples](./hcql/discovery.md) for index links and response shapes.
 
@@ -90,7 +90,7 @@ Input records accept literals only, not bindings, expressions or pseudo variable
 
 ### Read, Navigate and Aggregate
 
-REST options support `$select`, `$where`, `$search`, `$orderby`, `$top` and `$skip`. Names are lowercase; URL-encode values. **Expressions are CQL, not OData:** `stock > 0`, not `stock gt 0`.
+REST options support `$select`, `$where`/`$filter`, `$search`, `$orderby`, `$top` and `$skip`. Names are lowercase; URL-encode values. **Expressions are CQL, not OData:** `stock > 0`, not `stock gt 0`.
 
 ```http
 GET /Books?$select=ID,title&$where=stock%20%3E%200&$orderby=ID&$top=20
@@ -116,7 +116,7 @@ Send `Accept-Language` for localized fields. To read or write translations direc
 - **PUT is UPSERT.** Include complete keys in the payload.
 - **POST** an array to insert multiple rows in one request.
 - Deep writes follow compositions. Association payloads reference existing targets by key, without changing target data.
-- **Supplied composition collections delete unlisted children.** Deep updates preserve omitted compositions; supplied collections reconcile by complete child keys. Matching children are updated, new children created, and unlisted children deleted. Include every child to retain; keys alone suffice. `[]` clears a to-many composition; `null` removes a to-one composition.
+- **Supplied composition collections delete unlisted children.** Omitted compositions stay unchanged; a supplied collection reconciles by child key, so include every child to retain (keys alone suffice). `[]` clears a to-many composition; `null` removes a to-one composition. See [deep updates](./hcql/core-ql.md#deep-updates).
 
 See [write examples](./hcql/examples.md#update-one-existing-record), including targeted child edits that preserve siblings. Navigation alone does not establish write support for every relationship or projection.
 
@@ -141,17 +141,20 @@ Respect denials. [Server-owned opt-ins](./hcql/config.md#default-query-policy) a
 
 ### Handle Responses and Errors
 
-Inspect HTTP status and content type before parsing. Successful query/operation requests return JSON responses with `{"data":...}` shape; failed ones `{"errors":[...]}`. 
+Inspect HTTP status and content type before parsing. Successful requests return JSON `{"data":...}`; failures return `{"errors":[...]}`. Optional `messages` can accompany any successful result, including nullish ones. Authentication middleware or proxies can return non-JSON errors, such as plain-text `401 Unauthorized`.
 
-**To-one** reads, such as `GET /Books/111` or `SELECT from Books[111]`, return **404** when no row matches. **To-many** reads without a match return `{"data":[]}`. Other nullish results return `{"data":null}`. Optional `messages` can accompany successful results, including nullish results. Authentication middleware or proxies can return non-JSON errors, such as plain-text `401 Unauthorized`. 
+- A **to-one** read with no match (`GET /Books/111`, `SELECT from Books[111]`) returns **404**.
+- A **to-many** read with no match returns `{"data":[]}`
+- Other nullish results return `{"data":null}`.
+- **INSERT** (POST) returns **201**; **PUT/UPSERT and PATCH** return **200**, even when PUT creates a row — do not infer creation from the status.
 
 | Status    | Handling                                                            |
 | --------- | ------------------------------------------------------------------- |
-| 2xx       | Success; INSERT returns 201                                         |
+| 2xx       | Success                                                             |
 | 400       | Correct syntax, bindings, names or request form before retrying     |
 | 401       | Prompt the user for authentication; do not guess credentials        |
 | 403       | Respect authorization or query-policy denial                        |
-| 404       | No matching row for a *to-one* SELECT, UPDATE or DELETE.            |
+| 404       | No matching row for a *to-one* SELECT, UPDATE or DELETE             |
 | 405 / 415 | Use an allowed method / enabled content or query format             |
 | 409       | Resolve duplicate-key or application-state conflict before retrying |
 
@@ -167,8 +170,6 @@ Successful writes need not return complete records. If stored-state confirmation
 
 ## Query Examples
 
-**Reading Markdown:** the client contract above is self-contained for routine requests. Load linked examples or setup/configuration references when needed.
-
 Read/update examples assume existing rows. Adapt requests to your discovered contract.
 
 <!-- @include: ./hcql/examples.md#reference -->
@@ -181,4 +182,4 @@ For server owners customizing endpoints or configuring trusted integrations.
 
 ## For Service Owners
 
-[Performance considerations](./hcql/performance.md): uncached full-stack and adapter measurements, interpretation and privileged-mode tradeoffs. Optional reading; not part of the client workflow.
+Optional, not part of the client workflow: [performance considerations](./hcql/performance.md) — uncached full-stack and adapter measurements, interpretation and privileged-mode tradeoffs.
