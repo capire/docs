@@ -49,7 +49,6 @@ const showHiddenCommands = ref(false)
 const commands = computed(() => [
   DOMCommand('Search', 'local-search', keyStrokesSearch, false, ()=>{}), // VP search has the actual logic
   DOMCommand('Toggle dark/light mode', 'VPSwitchAppearance', ['#']),
-  DOMCommand('Toggle Node.js or Java', 'SwitchImplVariant', ['v']),
   DOMCommand('Previous page', '.pager-link.prev', ['p',',']),
   DOMCommand('Next page', '.pager-link.next', ['n','.']),
   DOMCommand('Scroll to top', '.scroll-to-top', ['t']),
