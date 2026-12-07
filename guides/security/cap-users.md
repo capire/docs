@@ -874,7 +874,7 @@ logging:
 ```
 :::
 
-which gives you more information about the policy evaluation at request time:
+This gives you more information about the policy evaluation at request time:
 
 ::: code-group
 ```sh [Node.js]
