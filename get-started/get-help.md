@@ -138,11 +138,11 @@ cds.on('served', async ()=>{
 
 ### Why do I get a `MaxListenersExceededWarning`? {#max-listeners-exceeded}
 
-Node.js emits this warning when more than (by default) 10 listeners are registered on the same emitter.
-This warning may be expected during startup, when more listeners are registered on `cds` (e.g. for `served`).
-**Unless** additional listeners are added at runtime - in a loop or as a reaction to external calls, there is little risk of any memory-leakage occuring.
+By default, Node.js emits this warning when more than 10 listeners are registered on the same emitter.
+During startup, this warning can occur when more listeners are registered on `cds`, for example for `served`.
+The risk of a memory leak is low unless you add additional listeners at runtime, for example in a loop or in response to external calls.
 
-In such cases, the warning can be suppressed by gradually increasing the limit from within a [custom `server.js`](../node.js/cds-server#custom-serverjs):
+To suppress the warning, increase the limit in a [custom `server.js`](../node.js/cds-server#custom-serverjs):
 
 ```js [server.js]
 const cds = require('@sap/cds')
