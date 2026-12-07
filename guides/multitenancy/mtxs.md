@@ -699,7 +699,7 @@ Never include technical roles such as `cds.Subscriber` (or callback roles like `
 
 ### When You Need Which Role {#when-roles}
 
-- **Extensions (the common case).** Anyone who runs `cds pull` / `cds push` to develop and activate extensions needs `cds.ExtensionDeveloper` on their tenant. For **code extensions** especially, treat activation as a governed step: keep the role (and the push) with a designated deployer rather than the handler's author, so a second person reviews the code before it reaches a tenant. See [Best Practices for Subscribers](../extensibility/business-logic#subscriber-best-practices).
+- **Extensions (the common case).** Anyone who runs `cds pull` / `cds push` to develop and activate extensions needs `cds.ExtensionDeveloper` on their tenant. For **code extensions** especially, treat activation as a governed step: keep the role (and the push) with a designated deployer rather than the handler's author, so a second person reviews the code before it reaches a tenant. <!-- TODO: add link after releasing the other pages See [Best Practices for Subscribers](../extensibility/business-logic#subscriber-best-practices). -->
 - **Tenant provisioning.** In a deployed app, tenant subscribe / upgrade / unsubscribe run from inside the [application zone](../security/overview#application-zone) as `internal-user`, with SaaS onboarding and offboarding arriving via the `mtcallback` role. `cds.Subscriber` exists to authorize those same endpoints when you call them directly, mainly in local testing; it is rarely assigned to anyone in production.
 
 ## ModelProviderService
