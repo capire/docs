@@ -980,7 +980,7 @@ To group the tenant containers of many applications or microservices in a common
 <div id="tmscmk" />
 
 
-##### Delete SAP HANA tenants
+##### Delete SAP HANA Tenants
 
 When a tenant is unsubscribed, the tenant container is deleted but the corresponding SAP HANA tenant isn't deleted automatically by default.
 
