@@ -11,7 +11,7 @@ uacp: Used as link target from Help Portal at https://help.sap.com/products/BTP/
 ## Setup Overview
 
 This chapter describes how CAP Java applications can deal with multiple business tenants.
-To add multitenancy flavour seamlessly, the CAP Java backend can be enriched with CAP multitenancy services as described in detail in general [Multitenancy](../guides/multitenancy/?impl-variant=java) guide.
+To add multitenancy flavour seamlessly, the CAP Java backend can be enriched with CAP multitenancy services as described in detail in general [Multitenancy](../guides/multitenancy/) guide.
 
 The overall setup is sketched in the following figure:
 
@@ -169,7 +169,7 @@ The event must return a list of all of the dependent services' `xsappname` value
 
 CAP automatically adds dependencies of services to the list, for which it provides dedicated integrations.
 
-[Learn more about automatically added SaaS dependencies.](../guides/multitenancy/?impl-variant=java#saas-dependencies){.learn-more}
+[Learn more about automatically added SaaS dependencies.](../guides/multitenancy/#saas-dependencies){.learn-more}
 
 ::: tip
 The `xsappname` of an SAP reuse service that is bound to your application is part of the service binding. The structure of the service binding, and hence the exact location of the `xsappname` field, may vary between services.
