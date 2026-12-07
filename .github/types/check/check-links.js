@@ -5,8 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { createMarkdownRenderer, resolveConfig } from 'vitepress'
 import { Parser } from 'htmlparser2'
 import { expandGuide } from './guide-includes.js'
+import { checkGeneratedState } from './generated-state.js'
 
 const ORIGIN = 'https://cap.cloud.sap'
+const SOURCE_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
 function route(filename) {
     return '/' + filename.replace(/\.(?:md|html)$/, '').replace(/(?:^|\/)index$/, '').replace(/\/$/, '')
@@ -20,8 +22,8 @@ export function collectLinks(markdown, md) {
     const htmlLinks = (html, line) => {
         const parser = new Parser({
             onopentag(name, attributes) {
-                if (attributes.href) links.push({
-                    href: attributes.href, line: line + lineAt(html, parser.startIndex),
+                if (attributes.href || name === 'typescriptreference') links.push({
+                    href: attributes.href ?? '', line: line + lineAt(html, parser.startIndex),
                     html: true, ...(name === 'typescriptreference' ? { component: true } : {}),
                 })
             },
@@ -53,9 +55,9 @@ export function collectLinks(markdown, md) {
     return links
 }
 
-function typeTarget(href, guide, base, origins, component) {
+function typeTarget(href, guide, base, origins, component, html) {
     let url
-    try { url = new URL(href, ORIGIN + base + guide.replace(/^\//, '')) } catch { return null }
+    try { url = new URL(href, ORIGIN + base + guide.replace(/^\//, '')) } catch { return component ? { invalid: true } : null }
     if (!origins.has(url.origin) && !['localhost', '127.0.0.1'].includes(url.hostname)) {
         return component ? { invalid: true } : null
     }
@@ -63,12 +65,12 @@ function typeTarget(href, guide, base, origins, component) {
     try { pathname = decodeURIComponent(url.pathname) } catch { pathname = url.pathname }
     if (base !== '/' && pathname.startsWith(base)) pathname = '/' + pathname.slice(base.length)
     if (!/^\/(?:nodejs\/types|types\/out)(?:\/|$)/.test(pathname)) return component ? { invalid: true } : null
-    // Unlike Markdown links, component hrefs are not rewritten by VitePress.
-    if (component && pathname.endsWith('.md')) return { invalid: true }
+    // Unlike Markdown links, raw HTML/component hrefs are not rewritten.
+    if (html && pathname.endsWith('.md')) return { invalid: true }
     return { page: route(pathname.slice(1)), anchor: url.hash.slice(1) }
 }
 
-export async function checkTypeLinks(config, md, referenceDirectory) {
+export async function checkTypeLinks(config, md, referenceDirectory, { deferTargets = false } = {}) {
     const pages = new Map(config.pages.map(source => [route(config.rewrites?.map?.[source] ?? source), source]))
     const dynamic = new Map((config.dynamicRoutes ?? []).map(page => [page.path, page]))
     const readPage = source => {
@@ -78,6 +80,7 @@ export async function checkTypeLinks(config, md, referenceDirectory) {
     }
     const references = []
     const errors = []
+    const deferred = []
     const anchors = new Map()
     const origins = new Set([ORIGIN, 'https://cap.js.org'])
     for (const candidate of [process.env.SITE_HOSTNAME, config.site.themeConfig?.capire?.siteURL]) {
@@ -94,12 +97,16 @@ export async function checkTypeLinks(config, md, referenceDirectory) {
                 const relative = path.relative(path.dirname(path.join(config.srcDir, source)), path.dirname(origin.file)).split(path.sep).join('/')
                 baseGuide = path.posix.join(path.posix.dirname(guide), relative, '_include_')
             }
-            const target = typeTarget(link.href, baseGuide, config.site.base, origins, link.component)
+            const target = typeTarget(link.href, baseGuide, config.site.base, origins, link.component, link.html)
             if (!target) continue
             const reference = { file: origin ? path.relative(config.srcDir, origin.file).split(path.sep).join('/') : source, href: link.href, line: origin?.line ?? link.line }
             references.push(reference)
             if (target.invalid) {
-                errors.push({ ...reference, reason: 'invalid type-reference component URL' })
+                errors.push({ ...reference, reason: 'invalid type-reference URL' })
+                continue
+            }
+            if (deferTargets) {
+                deferred.push(reference)
                 continue
             }
             const destination = pages.get(target.page)
@@ -130,30 +137,26 @@ export async function checkTypeLinks(config, md, referenceDirectory) {
             }
         }
     }
-    return { references, errors }
+    return { references, errors, deferred }
 }
 
-export async function reportTypeLinks(root, referenceDirectory) {
+export async function reportTypeLinks(root, referenceDirectory, { requireGenerated = false } = {}) {
+    let deferTargets = false
+    if (!referenceDirectory && !requireGenerated) {
+        try { await checkGeneratedState(SOURCE_ROOT) } catch { deferTargets = true }
+    }
     const config = await resolveConfig(root, 'serve', 'development')
     if (referenceDirectory) {
         config.pages = config.pages.filter(source => !source.startsWith('nodejs/types/'))
         config.pages.push(...(await fs.readdir(referenceDirectory)).filter(file => file.endsWith('.md')).map(file => `nodejs/types/${file}`))
     }
     const md = await createMarkdownRenderer(config.srcDir)
-    const { references, errors } = await checkTypeLinks(config, md, referenceDirectory)
+    const { references, errors, deferred } = await checkTypeLinks(config, md, referenceDirectory, { deferTargets })
     for (const { file, line, href, reason } of errors) {
         console.error(`${file}:${line}: ${reason}: ${href}`) // eslint-disable-line no-console
     }
-    console.log(`Checked ${references.length} guide links to type references; ${errors.length} broken.`) // eslint-disable-line no-console
+    console.log(`Checked ${references.length - deferred.length} guide links to type references; ${errors.length} broken.`) // eslint-disable-line no-console
+    if (deferred.length) console.log(`Deferred ${deferred.length} type-reference targets until npm run docs:build generates them.`) // eslint-disable-line no-console
     if (errors.length) throw new Error('Broken guide links to type references')
     return references
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    try {
-        await reportTypeLinks(path.resolve(process.argv[2] ?? fileURLToPath(new URL('../../..', import.meta.url))))
-    } catch (error) {
-        console.error(error.message) // eslint-disable-line no-console
-        process.exitCode = 1
-    }
 }

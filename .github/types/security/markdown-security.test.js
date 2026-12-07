@@ -152,7 +152,7 @@ writeFileSync(${JSON.stringify(sentinel)}, 'raw script executed');
 `)
     await fs.mkdir(path.join(root, '.vitepress'), { recursive: true })
     const sharedConfig = fileURLToPath(new URL('../../../.vitepress/config.js', import.meta.url))
-    await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `import shared from ${JSON.stringify(sharedConfig)}; export default { markdown: shared.markdown }`)
+    await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `import { sharedConfig as shared } from ${JSON.stringify(sharedConfig)}; export default { markdown: shared.markdown }`)
     await build(root, { outDir: path.join(directory, 'site') })
     await assert.rejects(fs.access(sentinel), { code: 'ENOENT' })
     const htmlDirectory = path.join(directory, 'site/nodejs/types')

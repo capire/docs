@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { installSources } from './install-sources.js'
+import { ensureSources, installSources } from './install-sources.js'
 
 const exec = promisify(execFile)
 
@@ -42,4 +42,27 @@ test('locked source installation does not execute package lifecycle scripts', { 
     await installSources(directory)
     await fs.access(path.join(directory, 'node_modules/untrusted-types-fixture/hook.js'))
     await assert.rejects(fs.access(marker), { code: 'ENOENT' })
+})
+
+test('builds reuse matching installed sources and never update declared versions', async t => {
+    const directory = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'installed-type-sources-'))
+    t.after(() => fs.rm(directory, { recursive: true, force: true }))
+    await fs.mkdir(path.join(directory, 'node_modules/source'), { recursive: true })
+    const declaration = { dependencies: { source: '1.0.0' } }
+    const packages = { 'node_modules/source': { version: '1.0.0', integrity: 'reviewed' } }
+    await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify(declaration))
+    await fs.writeFile(path.join(directory, 'package-lock.json'), JSON.stringify({ packages }))
+    await fs.writeFile(path.join(directory, 'node_modules/.package-lock.json'), JSON.stringify({ packages }))
+    await fs.writeFile(path.join(directory, 'node_modules/source/package.json'), JSON.stringify({ version: '1.0.0' }))
+    let installations = 0
+    const install = async () => { installations++; return { stdout: '', stderr: '' } }
+    await ensureSources(directory, install)
+    assert.equal(installations, 0)
+    await fs.unlink(path.join(directory, 'node_modules/source/package.json'))
+    await ensureSources(directory, install)
+    assert.equal(installations, 1)
+    declaration.dependencies.source = '2.0.0'
+    await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify(declaration))
+    await assert.rejects(ensureSources(directory, install), /Update the source lockfile/)
+    assert.equal(installations, 1)
 })

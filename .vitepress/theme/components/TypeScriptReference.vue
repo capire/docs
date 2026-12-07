@@ -1,7 +1,8 @@
 <template>
   <span class="typescript-reference ignore-header"
     @mouseenter="activate('icon', true)" @mouseleave="activate('icon', false)">
-    <a ref="icon" :href="withBase(href)" aria-label="TypeScript API reference"
+    <a ref="icon" :href="available ? withBase(href) : undefined" aria-label="TypeScript API reference"
+      :aria-disabled="!available || undefined" tabindex="0"
       :aria-describedby="visible ? tooltipId : undefined"
       @focus="activate('focus', true)" @blur="activate('focus', false)" @click="close">
       <img :src="withBase('/logos/typescript.svg')" alt="TypeScript" width="24" height="24">
@@ -12,14 +13,14 @@
         @mouseenter="activate('tooltip', true)" @mouseleave="activate('tooltip', false)">
         <div class="peek-title">TypeScript signature</div>
         <pre><code><template v-if="highlighted.length"><template v-for="(line, lineIndex) in highlighted" :key="lineIndex"><span v-for="(token, tokenIndex) in line" :key="tokenIndex" :style="highlightedTokenStyle(token, isDark)">{{ token.content }}</span><template v-if="lineIndex < highlighted.length - 1">{{ '\n' }}</template></template></template><template v-else>{{ signature || 'Loading signature…' }}</template></code></pre>
-        <div class="peek-hint">Click the TS icon to open the full reference.</div>
+        <div class="peek-hint">{{ available ? 'Click the TS icon to open the full reference.' : 'Run the documentation build to generate type references.' }}</div>
       </div>
     </Teleport>
   </span>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
 import type { ThemedToken } from 'shiki'
 import { signatureFromMarkdown, typeReferenceFilename } from '../../lib/type-signature.js'
@@ -30,6 +31,10 @@ const props = defineProps<{ href: string }>()
 // Lazy raw imports work in both dev and static builds. Markdown is loaded as a
 // string and displayed as escaped text, never compiled or inserted as HTML.
 const documents = import.meta.glob('../../../nodejs/types/*.md', { query: '?raw', import: 'default' })
+const available = computed(() => {
+  const name = typeReferenceFilename(props.href)
+  return !!(name && documents[`../../../nodejs/types/${name}`])
+})
 const icon = ref<HTMLElement>()
 const tooltip = ref<HTMLElement>()
 const tooltipId = useId()
@@ -63,6 +68,10 @@ async function open() {
   try {
     const name = typeReferenceFilename(requestedHref)
     const load = name ? documents[`../../../nodejs/types/${name}`] : undefined
+    if (!load) {
+      signature.value = 'Type references are generated during the documentation build.'
+      return
+    }
     const markdown = load ? await load() as string : ''
     if (requestedHref !== props.href) return
     const code = signatureFromMarkdown(markdown, requestedHref.split('#')[1])

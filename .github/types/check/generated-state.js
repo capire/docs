@@ -1,12 +1,11 @@
-// Records and verifies the source versions and checksums of committed type references.
+// Records and verifies source versions and checksums for the ignored reference cache.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
 import { generationToolchain } from './toolchain.js'
 
 const MANIFEST = 'nodejs/types/.generated.json'
-const REGENERATE = 'Run npm run types:generate and commit nodejs/types/.'
+const REGENERATE = 'Run npm run docs:build to regenerate the ignored type-reference cache.'
 
 async function filesIn(directory) {
     const files = []
@@ -44,7 +43,6 @@ export async function generatedState(root, outputDirectory = path.join(root, 'no
         const name = path.basename(file)
         const relative = path.relative(types, file).split(path.sep).join('/')
         return !name.endsWith('.test.js') && !relative.startsWith('check/') && !relative.startsWith('preview/')
-            && !relative.endsWith('update-sources.js')
             && (/\.(?:js|json)$/.test(name) || name === '.npmrc')
     })
     const toolchain = generationToolchain(JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8')).packages)
@@ -53,7 +51,7 @@ export async function generatedState(root, outputDirectory = path.join(root, 'no
     if (!output.length) throw new Error(`No generated type references found. ${REGENERATE}`)
     return {
         schemaVersion: 2,
-        notice: 'GENERATED DIRECTORY — do not edit Markdown manually. Run npm run types:generate.',
+        notice: 'BUILD CACHE — do not edit or commit. Generated during the VitePress build.',
         sourceVersions: versions,
         inputsSha256: inputHash,
         markdownSha256: await digest(outputDirectory, output),
@@ -80,15 +78,5 @@ export async function checkGeneratedState(root) {
     }
     if (stored.markdownSha256 !== current.markdownSha256) {
         throw new Error(`Generated Markdown was changed, added, or removed without regeneration. ${REGENERATE}`)
-    }
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    try {
-        await checkGeneratedState(fileURLToPath(new URL('../../..', import.meta.url)))
-        console.log('Committed type references match their source versions and generation inputs.') // eslint-disable-line no-console
-    } catch (error) {
-        console.error(error.message) // eslint-disable-line no-console
-        process.exitCode = 1
     }
 }

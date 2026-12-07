@@ -81,6 +81,21 @@ test('staged targets replace old generated pages during validation', async t => 
     assert.deepEqual(result.errors, [])
 })
 
+test('pre-build checks defer targets but reject invalid component URLs; post-build checks are strict', async t => {
+    const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'deferred-type-links-'))
+    t.after(() => fs.rm(root, { recursive: true, force: true }))
+    await fs.writeFile(path.join(root, 'guide.md'), '[Types](/nodejs/types/missing)\n\n<TypeScriptReference href="http://[invalid" />\n\n<TypeScriptReference href="" />\n')
+    const config = { srcDir: root, pages: ['guide.md'], site: { base: '/' } }
+    const md = await createMarkdownRenderer(root)
+    const before = await checkTypeLinks(config, md, undefined, { deferTargets: true })
+    assert.equal(before.deferred.length, 1)
+    assert.equal(before.errors.length, 2)
+    const after = await checkTypeLinks(config, md)
+    assert.equal(after.deferred.length, 0)
+    assert.equal(after.errors.length, 3)
+    assert(after.errors.some(error => error.reason.startsWith('404:')))
+})
+
 test('checks all published guides, rewritten routes, relative links, obsolete pages, and API anchors', async t => {
     const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'type-links-'))
     t.after(() => fs.rm(root, { recursive: true, force: true }))
@@ -126,7 +141,7 @@ test('CLI reports source locations and exits unsuccessfully for a missing page',
     t.after(() => fs.rm(root, { recursive: true, force: true }))
     await fs.mkdir(path.join(root, 'guides'))
     await fs.writeFile(path.join(root, 'guides/unlisted.md'), '# Unlisted\n\n[stale](/nodejs/types/Variable.serve)\n')
-    await assert.rejects(promisify(execFile)(process.execPath, [fileURLToPath(new URL('check-links.js', import.meta.url)), root]), error => {
+    await assert.rejects(promisify(execFile)(process.execPath, [fileURLToPath(new URL('check-links-cli.js', import.meta.url)), root, '--require-generated']), error => {
         assert.equal(error.code, 1)
         assert.match(error.stderr, /guides\/unlisted\.md:3: 404: no published page: \/nodejs\/types\/Variable\.serve/)
         assert.match(error.stdout, /Checked 1 guide links to type references; 1 broken/)

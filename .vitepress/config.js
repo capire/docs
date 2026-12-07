@@ -10,6 +10,7 @@ import languages from './languages/index.ts'
 import playground from './lib/cds-playground/index.js'
 import { slugify } from './lib/slugify.ts'
 import { Menu } from './menu.js'
+import { withTypeReferences } from '../.github/types/generate/build-types.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const codeGrSharedScript = readFileSync(resolve(__dirname, './lib/code-groups/shared.js'),'utf-8').replace(/^export\s+/gm, '')
@@ -119,7 +120,8 @@ const config = defineConfig({
     }
   },
 })
-export default config
+export { config as sharedConfig, withTypeReferences }
+export default withTypeReferences(config)
 
 
 

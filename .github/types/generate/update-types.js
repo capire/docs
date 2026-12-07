@@ -1,13 +1,13 @@
-// Installs source packages, generates type-reference Markdown, and records its manifest.
+// Generates build-time reference Markdown from locked npm sources, reusing a valid cache.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { installSources } from './install-sources.js'
-import { reportTypeLinks } from '../check/check-links.js'
-import { writeGeneratedState } from '../check/generated-state.js'
+import { ensureSources } from './install-sources.js'
+import { validateTypeLinks } from '../check/run-check.js'
+import { checkGeneratedState, writeGeneratedState } from '../check/generated-state.js'
 import { publishOutput } from './publish-output.js'
 
 const exec = promisify(execFile)
@@ -15,12 +15,17 @@ const TYPES = fileURLToPath(new URL('..', import.meta.url))
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const sources = createRequire(new URL('../package.json', import.meta.url))
 const configPath = path.join(TYPES, 'typedoc.json')
-const config = JSON.parse(await fs.readFile(configPath, 'utf8'))
-
-try {
+export async function generateTypes({ force = false } = {}) {
+    if (!force) {
+        try {
+            await checkGeneratedState(ROOT)
+            return { cached: true }
+        } catch { /* Missing or stale cache: regenerate from the locked sources. */ }
+    }
+    const config = JSON.parse(await fs.readFile(configPath, 'utf8'))
     // npm's lockfile handles version/integrity checking and extraction. Source
     // packages are installed separately so their lifecycle scripts stay disabled.
-    const installed = await installSources(TYPES)
+    const installed = await ensureSources(TYPES)
     if (installed.stdout) process.stdout.write(installed.stdout)
     if (installed.stderr) process.stderr.write(installed.stderr)
 
@@ -40,12 +45,8 @@ try {
         ], { maxBuffer: 10 * 1024 * 1024 })
         if (stdout) process.stdout.write(stdout)
         if (stderr) process.stderr.write(stderr)
-        await reportTypeLinks(ROOT, output)
+        await validateTypeLinks(ROOT, output)
         await writeGeneratedState(ROOT, output)
     })
-} catch (error) {
-    console.error(error.message) // eslint-disable-line no-console
-    if (error.stdout) process.stdout.write(error.stdout)
-    if (error.stderr) process.stderr.write(error.stderr)
-    process.exit(typeof error.code === 'number' ? error.code : 1)
+    return { cached: false }
 }
