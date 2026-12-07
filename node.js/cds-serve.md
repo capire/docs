@@ -382,7 +382,7 @@ service CatalogService {}
 ```
 
 Note, that
-- Protocol annotation shortcuts such as `@rest`, `@odata`, and `@graphql` can be combined on a service.
+- protocol names can be used directly as annotation shortcuts, such as `@rest`, `@odata`, and `@graphql`.
 - `@protocol` has precedence over the shortcuts.
 - `@protocol.path` has precedence over `@path`.
 - the default protocol is OData V4.
