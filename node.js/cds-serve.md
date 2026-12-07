@@ -433,9 +433,3 @@ cds.env.protocols = {
   'custom-protocol': { path: '/custom', impl: '<custom-impl.js>', ...options }
 }
 ```
-
-### Current Limitations
-
-- Configuration of protocols must be done programmatically.
-- Additional protocols do not respect `@protocol` annotation yet.
-- The configured protocols do not show up in the `index.html` yet.
