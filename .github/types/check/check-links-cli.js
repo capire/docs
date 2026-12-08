@@ -5,6 +5,9 @@ import { parseArgs } from 'node:util'
 import { reportTypeLinks } from './check-links.js'
 
 try {
+    // This command inspects sources, not a production build. In particular,
+    // loading shared config here must not recursively generate references.
+    process.env.NODE_ENV = 'development'
     const { values, positionals } = parseArgs({ options: {
         'require-generated': { type: 'boolean' },
         'reference-directory': { type: 'string' },

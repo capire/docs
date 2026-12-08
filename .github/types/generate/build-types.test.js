@@ -6,29 +6,24 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, createServer } from 'vitepress'
-import { withTypeReferences } from './build-types.js'
+import { isTypeBuild, prepareTypeReferences } from './build-types.js'
 
-test('dev defers native type-link checks; build generates before validation', async () => {
+test('production preparation skips dev and preview and generates before validation', async () => {
     const calls = []
-    const original = { ignoreDeadLinks: [/^\/internal\//] }
-    const resolve = withTypeReferences(original, {
+    const options = {
         root: '/fixture',
         generate: async () => calls.push('generate'),
-        validate: async (root, _directory, options) => {
+        validate: async root => {
             assert.equal(root, '/fixture')
-            assert.equal(options.requireGenerated, true)
             calls.push('validate')
         },
-    })
-    const dev = await resolve({ command: 'serve' })
+    }
+    await prepareTypeReferences({ ...options, nodeEnv: 'development', args: [] })
+    await prepareTypeReferences({ ...options, nodeEnv: 'production', args: ['dev', '.'] })
+    await prepareTypeReferences({ ...options, nodeEnv: 'production', args: ['preview', '.'] })
     assert.deepEqual(calls, [])
-    assert(dev.ignoreDeadLinks.some(rule => typeof rule === 'function' && rule('/nodejs/types/missing')))
-    assert(!dev.ignoreDeadLinks.some(rule => typeof rule === 'function' && rule('/guides/missing')))
-    const production = await resolve({ command: 'build' })
-    assert.equal(production.ignoreDeadLinks, original.ignoreDeadLinks)
-    const page = { relativePath: 'nodejs/types/Generated.md', frontmatter: {} }
-    await production.transformPageData(page, {})
-    assert.equal(page.frontmatter.editLink, false)
+    assert(isTypeBuild('production', ['build', '.']))
+    await prepareTypeReferences({ ...options, nodeEnv: 'production', args: ['build', '.'] })
     assert.deepEqual(calls, ['generate', 'validate'])
 })
 
@@ -43,19 +38,23 @@ async function fixture(t) {
 test('generated pages are discovered in the same VitePress build', async t => {
     const root = await fixture(t)
     const helper = fileURLToPath(new URL('build-types.js', import.meta.url))
+    const renderer = fileURLToPath(new URL('../../../.vitepress/lib/md-api-reference.js', import.meta.url))
     await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `
-import { withTypeReferences } from ${JSON.stringify(helper)};
+import { prepareTypeReferences } from ${JSON.stringify(helper)};
+import { install } from ${JSON.stringify(renderer)};
 import fs from 'node:fs/promises';
-export default withTypeReferences({
+const config = {
   themeConfig: { editLink: { pattern: 'https://example.org/edit/:path' } },
-  markdown: { config: md => { md.renderer.rules.em_open = () => '<em data-configured="true">' } }
-}, {
+  markdown: { config: md => { md.renderer.rules.em_open = () => '<em data-configured="true">'; install(md) } }
+};
+await prepareTypeReferences({
   root: ${JSON.stringify(root)},
   generate: async () => {
     await fs.mkdir(${JSON.stringify(path.join(root, 'nodejs/types'))}, { recursive: true });
     await fs.writeFile(${JSON.stringify(path.join(root, 'nodejs/types/Generated.md'))}, '# Generated reference');
   }
 });
+export default config;
 `)
     await fs.writeFile(path.join(root, 'index.md'), '# Guide\n\n[Types](/nodejs/types/Generated)\n\n*Configured renderer*\n')
     await build(root)
@@ -70,11 +69,14 @@ export default withTypeReferences({
 test('dev compiles and partial builds render the TS component with no generated targets', async t => {
     const root = await fixture(t)
     const helper = fileURLToPath(new URL('build-types.js', import.meta.url))
+    const renderer = fileURLToPath(new URL('../../../.vitepress/lib/md-api-reference.js', import.meta.url))
     const component = fileURLToPath(new URL('../../../.vitepress/theme/components/TypeScriptReference.vue', import.meta.url))
     const missing = `/nodejs/types/DefinitelyMissing-${path.basename(root)}`
     await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `
-import { withTypeReferences } from ${JSON.stringify(helper)};
-export default withTypeReferences({}, { generate: async () => {}, validate: async () => {} });
+import { prepareTypeReferences } from ${JSON.stringify(helper)};
+import { install } from ${JSON.stringify(renderer)};
+await prepareTypeReferences({ generate: async () => {}, validate: async () => {} });
+export default { markdown: { config: install } };
 `)
     await fs.writeFile(path.join(root, 'index.md'), `<script setup>\nimport TypeScriptReference from ${JSON.stringify(component)};\n</script>\n\n# Guide\n\n<TypeScriptReference href="${missing}" />\n`)
     process.env.NODE_ENV = 'development'

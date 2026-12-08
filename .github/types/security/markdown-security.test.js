@@ -104,6 +104,27 @@ test('async highlighting finishes before final sanitization', async () => {
     assert(!html.includes('position:fixed'))
 })
 
+test('shared renderer disables generated edit links and only defers type links in dev', t => {
+    const before = process.env.NODE_ENV
+    t.after(() => { if (before === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = before })
+    const md = { renderer: { render: () => '<p>Guide</p>' } }
+    install(md)
+    process.env.NODE_ENV = 'development'
+    const guide = { relativePath: 'guide.md', links: ['/nodejs/types/Missing', '/guides/Missing'], linkLines: [2, 4], frontmatter: {} }
+    md.renderer.render([], {}, guide)
+    assert.deepEqual(guide.links, ['/guides/Missing'])
+    assert.deepEqual(guide.linkLines, [4])
+    assert.equal(guide.frontmatter.editLink, undefined)
+    process.env.NODE_ENV = 'production'
+    const production = { relativePath: 'guide.md', links: ['/nodejs/types/Missing'], linkLines: [2] }
+    md.renderer.render([], {}, production)
+    assert.deepEqual(production.links, ['/nodejs/types/Missing'])
+    const generated = { relativePath: '@external/nodejs/types/Generated.md', frontmatter: { title: 'API' } }
+    md.renderer.render([], {}, generated)
+    assert.equal(generated.frontmatter.editLink, false)
+    assert.equal(generated.frontmatter.title, 'API')
+})
+
 test('untrusted JSDoc stays inert when TypeDoc Markdown is built by VitePress', async t => {
     const directory = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'markdown-security-'))
     t.after(() => fs.rm(directory, { recursive: true, force: true }))

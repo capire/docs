@@ -10,7 +10,7 @@ import languages from './languages/index.ts'
 import playground from './lib/cds-playground/index.js'
 import { slugify } from './lib/slugify.ts'
 import { Menu } from './menu.js'
-import { withTypeReferences } from '../.github/types/generate/build-types.js'
+import { prepareTypeReferences } from '../.github/types/generate/build-types.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const codeGrSharedScript = readFileSync(resolve(__dirname, './lib/code-groups/shared.js'),'utf-8').replace(/^export\s+/gm, '')
@@ -120,8 +120,8 @@ const config = defineConfig({
     }
   },
 })
-export { config as sharedConfig, withTypeReferences }
-export default withTypeReferences(config)
+export { config as sharedConfig }
+export default config
 
 
 
@@ -255,3 +255,7 @@ config.buildEnd = async ({ outDir, site }) => {
     await cdsMavenSite.copySiteAssets(join(outDir, 'java/assets/cds-maven-plugin-site'), site)
   }
 }
+
+// VitePress sets production mode before loading config and discovering pages.
+// Keep the default export an object: the internal site extends it directly.
+await prepareTypeReferences()

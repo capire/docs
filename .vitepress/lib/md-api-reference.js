@@ -7,6 +7,16 @@ export function install(md) {
     const asynchronous = new WeakSet()
     const isReference = env => /(?:^|\/)nodejs\/types\//.test(
         (env?.relativePath || env?.path || env?.realPath || '').replaceAll('\\', '/'))
+    function metadata(env) {
+        if (!env) return
+        if (isReference(env)) (env.frontmatter ??= {}).editLink = false
+        if (process.env.NODE_ENV !== 'production' && Array.isArray(env.links)) {
+            const keep = env.links.map((url, index) => ({ url, index }))
+                .filter(({ url }) => !/(?:^|\/)nodejs\/types(?:\/|$)/.test(url))
+            env.links = keep.map(({ url }) => url)
+            if (env.linkLines) env.linkLines = keep.map(({ index }) => env.linkLines[index])
+        }
+    }
     const policy = {
         allowedAttributes: { ...sanitizeHtml.defaults.allowedAttributes, '*': ['id', 'class'] },
         allowedSchemes: ['http', 'https', 'mailto'],
@@ -23,7 +33,11 @@ export function install(md) {
     if (md.renderAsync) {
         const renderAsync = md.renderAsync.bind(md)
         md.renderAsync = async (source, env = {}) => {
-            if (!isReference(env)) return renderAsync(source, env)
+            if (!isReference(env)) {
+                const html = await renderAsync(source, env)
+                metadata(env)
+                return html
+            }
             // Check before VitePress's include/snippet plugins read any files.
             if (/<!--\s*@include\s*:|<<</i.test(source)) {
                 throw new Error('File includes and snippets are disabled in API references')
@@ -32,7 +46,9 @@ export function install(md) {
             try {
                 // Preserve internal highlighting placeholders until they resolve;
                 // raw source HTML is still sanitized before SFC extraction below.
-                return finish(await renderAsync(source, env))
+                const html = await renderAsync(source, env)
+                metadata(env)
+                return finish(html)
             } finally {
                 asynchronous.delete(env)
             }
@@ -40,7 +56,11 @@ export function install(md) {
     }
     const render = md.renderer.render.bind(md.renderer)
     md.renderer.render = (tokens, options, env) => {
-        if (!isReference(env)) return render(tokens, options, env)
+        if (!isReference(env)) {
+            const html = render(tokens, options, env)
+            metadata(env)
+            return html
+        }
         // Sanitize before html_block rendering, which VitePress uses to extract
         // <script setup> and other SFC blocks into executable build inputs.
         function sanitizeTokens(items) {
@@ -67,6 +87,7 @@ export function install(md) {
         }
         sanitizeTokens(tokens)
         const html = render(tokens, options, env)
+        metadata(env)
         return asynchronous.has(env) ? html : finish(html)
     }
 }
