@@ -1030,7 +1030,8 @@ Example:
 ```
 If you set the `CDS_ENV` environment variable to `hanatms`, the application uses HANA TMS v2 after the next restart.
 
-You can also use the `hanatms` profile to set `hana_tenant_prefix` and `database_id` in an [MTA deployment descriptor](#configure-mtxs-for-tenant-management-service), such as `mta.yaml` or `mtaext.yaml`:
+You also need to define the `hana_tenant_prefix` for HANA TMS v2. Starting with @sap/cds-mtxs@4.2.0, it can be defined without using a profile. It will be ignored when using the Service Manager.
+The [MTA deployment descriptor](#configure-mtxs-for-tenant-management-service), such as `mta.yaml` or `mtaext.yaml`, can be used for both Service Manager and HANA TMS v2 to simplify migration:
 ```yaml
 - name: application-mtx
   ...
@@ -1038,20 +1039,11 @@ You can also use the `hanatms` profile to set `hana_tenant_prefix` and `database
     CDS_CONFIG: |
         {
           "requires": {
-              "[hanatms]": {
-                "cds.xt.DeploymentService": {
-                  "hdi": {
-                    "create": {
-                      "hana_tenant_prefix": "application-prefix",
-                      "database_id": "..."
-                    }
-                  }
-                }
-              },
               "cds.xt.DeploymentService": {
                 "hdi": {
                   "create": {
-                    "database_id": "..."
+                    "database_id": "...",
+                    "hana_tenant_prefix": "application-prefix"
                   }
                 }
               }
