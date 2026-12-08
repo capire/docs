@@ -1,17 +1,17 @@
-import { MarkdownRenderer } from 'vitepress'
-import { execSync } from 'node:child_process'
+import type { MarkdownRenderer } from 'vitepress'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { dirname, join, relative, resolve } from 'node:path'
-import { existsSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 
 type mdItEnv = { frontmatter: Record<string, any>, path: string, realPath?: string }
 const modelOut = '@cds-models'
 
 /**
  * A markdown renderer that runs cds-typer for all code fences in .md pages configured
- * with `typedModel` frontmatter entries.
+ * with `typedModels` frontmatter entries.
  *
- * 1. Runs cds-typer for each `typedModel` path
+ * 1. Runs cds-typer for each `typedModels` path
  * 2. Replaces `%typedModels:...:resolved%` strings with the resolved typer model,
  *    e.g. `%typedModels:${modelKey}:resolved%` -> `tools/assets/bookshop/@cds-models/*`
  *
@@ -20,20 +20,20 @@ const modelOut = '@cds-models'
 export function install(md: MarkdownRenderer) {
   const fence = md.renderer.rules.fence
   md.renderer.rules.fence = (tokens, idx, options, env: mdItEnv, ...args) => {
-    const typedModels = env.frontmatter.typedModels as Record<string,string>|undefined
-    if (typedModels) {
+    const typedModels: unknown = env.frontmatter.typedModels
+    if (typedModels !== undefined) {
+      if (!typedModels || typeof typedModels !== 'object' || Array.isArray(typedModels)) {
+        throw new Error('typedModels frontmatter must be a map of relative directory paths.')
+      }
       const mdDir = dirname(env.realPath ?? env.path) // realPath is only set if Vitepress path rewrites are in place
+      // Validate every entry before running any compiler.
+      const models = Object.entries(typedModels).map(([modelKey, modelPath]) =>
+        [modelKey, resolveTypedModelPath(mdDir, modelPath)] as const)
       const cdsPath = cdsTypesPath()
-      for (const modelKey in typedModels) {
-        const modelPath = typedModels[modelKey]
-
-        const srcDir = join(mdDir, modelPath)
-        if (!existsSync(srcDir)) throw new Error(`${srcDir} does not exist. Check the '${modelPath}' path in frontmatter.`)
-
+      for (const [modelKey, srcDir] of models) {
         runTyper(srcDir, modelOut)
 
         const resPath = resolvedImportPath(srcDir, modelOut)
-        // console.log(`📚 ${modelPath} -> ${resPath}`)
         tokens[idx].content = tokens[idx].content
           .replaceAll(`%typedModels:${modelKey}:resolved%`, resPath)
           .replaceAll(`%sap_cds:resolved%`, cdsPath)
@@ -42,6 +42,25 @@ export function install(md: MarkdownRenderer) {
 
     return fence!(tokens, idx, options, env, ...args)
   }
+}
+
+export function resolveTypedModelPath(mdDir: string, modelPath: unknown, siteRoot = process.cwd()) {
+  // Allow existing ../../@external/... references, but no shell syntax or absolute paths.
+  if (typeof modelPath !== 'string' || !/^[\w@./-]+$/.test(modelPath) || isAbsolute(modelPath)) {
+    throw new Error('Invalid typedModels path. Use a relative directory path containing only letters, digits, _, @, ., / or -.')
+  }
+  const root = realpathSync(siteRoot)
+  const srcDir = resolve(mdDir, modelPath)
+  const withinSite = (path: string) => {
+    const rel = relative(root, path)
+    return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
+  }
+  if (!withinSite(srcDir)) throw new Error(`typedModels path '${modelPath}' must stay inside the site tree.`)
+  if (!existsSync(srcDir)) throw new Error(`${srcDir} does not exist. Check the '${modelPath}' path in frontmatter.`)
+  const realSrcDir = realpathSync(srcDir)
+  if (!withinSite(realSrcDir)) throw new Error(`typedModels path '${modelPath}' must stay inside the site tree.`)
+  if (!statSync(realSrcDir).isDirectory()) throw new Error(`typedModels path '${modelPath}' must be a directory.`)
+  return realSrcDir
 }
 
 export function cdsTypesPath() {
@@ -59,11 +78,11 @@ function resolvedImportPath(srcDir: string, modelOut: string) {
 
 function runTyper(srcDir:string, out:string) {
   const outPath = resolve(srcDir, out)
-  // If target dir exists, stop here.  Delta compilation is done through cds-typer ion VS Code.
+  // If target dir exists, stop here. Delta compilation is done through cds-typer in VS Code.
   if (existsSync(outPath)) return
 
   const label = '✓ running cds-typer in ' + relative(process.cwd(), srcDir)
   console.time(label)
-  execSync(`npm exec --prefix ${srcDir} -- cds-typer * --outputDirectory ${out}`, {cwd: srcDir})
+  execFileSync('npm', ['exec', '--prefix', srcDir, '--', 'cds-typer', '*', '--outputDirectory', out], {cwd: srcDir, shell: false})
   console.timeEnd(label)
 }
