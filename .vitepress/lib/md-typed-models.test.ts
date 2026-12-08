@@ -35,6 +35,16 @@ function render(root: string, typedModels: unknown, realPath?: string) {
 }
 
 describe('typedModels path validation', () => {
+  it('delegates to the original renderer when the environment has no frontmatter', () => {
+    const fence = mock.fn((..._args: unknown[]) => 'rendered')
+    const md = { renderer: { rules: { fence } } } as unknown as MarkdownRenderer
+    install(md)
+    for (const env of [undefined, {}]) {
+      assert.equal(md.renderer.rules.fence!([], 0, {} as any, env, md.renderer), 'rendered')
+      assert.equal(fence.mock.calls.at(-1)!.arguments[3], env)
+    }
+  })
+
   it('accepts relative directories and existing embedded-site references', () => fixture(root => {
     const models = join(root, '@external', 'tools', 'assets', 'bookshop')
     mkdirSync(models, { recursive: true })

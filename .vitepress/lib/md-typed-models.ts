@@ -19,13 +19,14 @@ const modelOut = '@cds-models'
  */
 export function install(md: MarkdownRenderer) {
   const fence = md.renderer.rules.fence
-  md.renderer.rules.fence = (tokens, idx, options, env: mdItEnv, ...args) => {
-    const typedModels: unknown = env.frontmatter.typedModels
-    if (typedModels !== undefined) {
+  md.renderer.rules.fence = (tokens, idx, options, env, ...args) => {
+    const mdEnv = env as mdItEnv | undefined
+    const typedModels: unknown = mdEnv?.frontmatter?.typedModels
+    if (mdEnv && typedModels !== undefined) {
       if (!typedModels || typeof typedModels !== 'object' || Array.isArray(typedModels)) {
         throw new Error('typedModels frontmatter must be a map of relative directory paths.')
       }
-      const mdDir = dirname(env.realPath ?? env.path) // realPath is only set if Vitepress path rewrites are in place
+      const mdDir = dirname(mdEnv.realPath ?? mdEnv.path) // realPath is only set if Vitepress path rewrites are in place
       // Validate every entry before running any compiler.
       const models = Object.entries(typedModels).map(([modelKey, modelPath]) =>
         [modelKey, resolveTypedModelPath(mdDir, modelPath)] as const)
