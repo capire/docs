@@ -96,6 +96,34 @@ test('pre-build checks defer targets but reject invalid component URLs; post-bui
     assert(after.errors.some(error => error.reason.startsWith('404:')))
 })
 
+test('configured site URL is primary; environment fallback and public aliases remain supported', async t => {
+    const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'type-link-origins-'))
+    t.after(() => fs.rm(root, { recursive: true, force: true }))
+    const original = process.env.SITE_HOSTNAME
+    t.after(() => { if (original === undefined) delete process.env.SITE_HOSTNAME; else process.env.SITE_HOSTNAME = original })
+    process.env.SITE_HOSTNAME = 'https://environment.example/'
+    await fs.writeFile(path.join(root, 'guide.md'), `[configured](//configured.example/docs/nodejs/types/Missing)
+[relative](/nodejs/types/Missing)
+[legacy](https://cap.cloud.sap/docs/nodejs/types/Missing)
+[public](https://cap.js.org/docs/nodejs/types/Missing)
+[unrelated](https://unrelated.example/docs/nodejs/types/Missing)
+`)
+    const config = {
+        srcDir: root, pages: ['guide.md'],
+        site: { base: '/docs/', themeConfig: { capire: { siteURL: new URL('http://configured.example/docs/') } } },
+    }
+    const md = await createMarkdownRenderer(root)
+    const configured = await checkTypeLinks(config, md)
+    assert.equal(configured.references.length, 4)
+    assert.equal(configured.errors.length, 4)
+    await fs.writeFile(path.join(root, 'guide.md'), '[environment](//environment.example/docs/nodejs/types/Missing)\n')
+    delete config.site.themeConfig
+    assert.equal((await checkTypeLinks(config, md)).errors.length, 1)
+    delete process.env.SITE_HOSTNAME
+    await fs.writeFile(path.join(root, 'guide.md'), '[relative](/nodejs/types/Missing)\n')
+    assert.equal((await checkTypeLinks(config, md)).errors.length, 1)
+})
+
 test('checks all published guides, rewritten routes, relative links, obsolete pages, and API anchors', async t => {
     const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'type-links-'))
     t.after(() => fs.rm(root, { recursive: true, force: true }))

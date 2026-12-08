@@ -7,7 +7,8 @@ import { Parser } from 'htmlparser2'
 import { expandGuide } from './guide-includes.js'
 import { checkGeneratedState } from './generated-state.js'
 
-const ORIGIN = 'https://cap.cloud.sap'
+// Known public aliases are not the base URL used to resolve guide links.
+const ORIGIN_ALIASES = ['https://cap.cloud.sap', 'https://cap.js.org']
 const SOURCE_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
 function route(filename) {
@@ -55,9 +56,9 @@ export function collectLinks(markdown, md) {
     return links
 }
 
-function typeTarget(href, guide, base, origins, component, html) {
+function typeTarget(href, guide, base, primaryOrigin, origins, component, html) {
     let url
-    try { url = new URL(href, ORIGIN + base + guide.replace(/^\//, '')) } catch { return component ? { invalid: true } : null }
+    try { url = new URL(href, primaryOrigin + base + guide.replace(/^\//, '')) } catch { return component ? { invalid: true } : null }
     if (!origins.has(url.origin) && !['localhost', '127.0.0.1'].includes(url.hostname)) {
         return component ? { invalid: true } : null
     }
@@ -70,7 +71,7 @@ function typeTarget(href, guide, base, origins, component, html) {
     return { page: route(pathname.slice(1)), anchor: url.hash.slice(1) }
 }
 
-export async function checkTypeLinks(config, md, referenceDirectory, { deferTargets = false } = {}) {
+function referenceContext(config, referenceDirectory) {
     const pages = new Map(config.pages.map(source => [route(config.rewrites?.map?.[source] ?? source), source]))
     const dynamic = new Map((config.dynamicRoutes ?? []).map(page => [page.path, page]))
     const readPage = source => {
@@ -78,66 +79,75 @@ export async function checkTypeLinks(config, md, referenceDirectory, { deferTarg
         const page = dynamic.get(source)
         return page?.content !== undefined ? page.content : fs.readFile(path.join(config.srcDir, page?.route ?? source), 'utf8')
     }
+    const siteURL = config.site.themeConfig?.capire?.siteURL ?? process.env.SITE_HOSTNAME ?? 'https://capire.invalid'
+    const primaryOrigin = new URL(siteURL).origin
+    const origins = new Set([primaryOrigin, ...ORIGIN_ALIASES])
+    if (process.env.SITE_HOSTNAME) origins.add(new URL(process.env.SITE_HOSTNAME).origin)
+    return { pages, readPage, primaryOrigin, origins, anchors: new Map() }
+}
+
+async function guideReferences(source, config, md, context) {
+    const guide = '/' + (config.rewrites?.map?.[source] ?? source).replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    if (guide.startsWith('/nodejs/types/')) return []
+    const expanded = await expandGuide(await context.readPage(source), path.join(config.srcDir, source), md, config.srcDir)
     const references = []
-    const errors = []
-    const deferred = []
-    const anchors = new Map()
-    const origins = new Set([ORIGIN, 'https://cap.js.org'])
-    for (const candidate of [process.env.SITE_HOSTNAME, config.site.themeConfig?.capire?.siteURL]) {
-        if (candidate) origins.add(new URL(candidate).origin)
+    for (const link of collectLinks(expanded.markdown, md)) {
+        const origin = expanded.origins[link.line - 1]
+        let baseGuide = guide
+        if (origin?.rebase && !link.html && link.href.startsWith('.') && config.markdown?.include?.rebaseRelativeUrls !== false) {
+            const relative = path.relative(path.dirname(path.join(config.srcDir, source)), path.dirname(origin.file)).split(path.sep).join('/')
+            baseGuide = path.posix.join(path.posix.dirname(guide), relative, '_include_')
+        }
+        const target = typeTarget(link.href, baseGuide, config.site.base, context.primaryOrigin, context.origins, link.component, link.html)
+        if (target) references.push({
+            target,
+            reference: { file: origin ? path.relative(config.srcDir, origin.file).split(path.sep).join('/') : source, href: link.href, line: origin?.line ?? link.line },
+        })
     }
-    for (const source of [...config.pages].sort()) {
-        const guide = '/' + (config.rewrites?.map?.[source] ?? source).replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
-        if (guide.startsWith('/nodejs/types/')) continue
-        const expanded = await expandGuide(await readPage(source), path.join(config.srcDir, source), md, config.srcDir)
-        for (const link of collectLinks(expanded.markdown, md)) {
-            const origin = expanded.origins[link.line - 1]
-            let baseGuide = guide
-            if (origin?.rebase && !link.html && link.href.startsWith('.') && config.markdown?.include?.rebaseRelativeUrls !== false) {
-                const relative = path.relative(path.dirname(path.join(config.srcDir, source)), path.dirname(origin.file)).split(path.sep).join('/')
-                baseGuide = path.posix.join(path.posix.dirname(guide), relative, '_include_')
-            }
-            const target = typeTarget(link.href, baseGuide, config.site.base, origins, link.component, link.html)
-            if (!target) continue
-            const reference = { file: origin ? path.relative(config.srcDir, origin.file).split(path.sep).join('/') : source, href: link.href, line: origin?.line ?? link.line }
-            references.push(reference)
-            if (target.invalid) {
-                errors.push({ ...reference, reason: 'invalid type-reference URL' })
-                continue
-            }
-            if (deferTargets) {
-                deferred.push(reference)
-                continue
-            }
-            const destination = pages.get(target.page)
-            if (!destination) {
-                errors.push({ ...reference, reason: '404: no published page' })
-            } else if (target.anchor) {
-                // Generated TypeDoc member links use explicit HTML anchors.
-                if (!anchors.has(destination)) {
-                    const text = await readPage(destination)
-                    const ids = new Set()
-                    const parser = new Parser({ onopentag(_name, attrs) { if (attrs.id) ids.add(attrs.id) } })
-                    for (const token of md.parse(text, {})) {
-                        if (token.type === 'html_block' || token.type === 'html_inline') parser.write(token.content)
-                        for (const child of token.children ?? []) {
-                            if (child.type === 'html_inline') parser.write(child.content)
-                        }
-                    }
-                    parser.end()
-                    anchors.set(destination, ids)
-                }
-                let anchor
-                try { anchor = decodeURIComponent(target.anchor) } catch { anchor = target.anchor }
-                // Ordinary heading fragments are handled by VitePress; only
-                // check the explicit api- anchors emitted by TypeDoc here.
-                if (anchor.startsWith('api-') && !anchors.get(destination).has(anchor)) {
-                    errors.push({ ...reference, reason: 'missing API anchor' })
-                }
-            }
+    return references
+}
+
+function apiAnchors(markdown, md) {
+    const ids = new Set()
+    const parser = new Parser({ onopentag(_name, attrs) { if (attrs.id) ids.add(attrs.id) } })
+    for (const token of md.parse(markdown, {})) {
+        for (const child of [token, ...(token.children ?? [])]) {
+            if (['html_block', 'html_inline'].includes(child.type)) parser.write(child.content)
         }
     }
-    return { references, errors, deferred }
+    parser.end()
+    return ids
+}
+
+async function targetIssue(target, context, md) {
+    if (target.invalid) return 'invalid type-reference URL'
+    const destination = context.pages.get(target.page)
+    if (!destination) return '404: no published page'
+    let anchor
+    try { anchor = decodeURIComponent(target.anchor) } catch { anchor = target.anchor }
+    // Only explicit TypeDoc member anchors are checked, not heading fragments.
+    if (!anchor?.startsWith('api-')) return
+    if (!context.anchors.has(destination)) {
+        context.anchors.set(destination, apiAnchors(await context.readPage(destination), md))
+    }
+    if (!context.anchors.get(destination).has(anchor)) return 'missing API anchor'
+}
+
+export async function checkTypeLinks(config, md, referenceDirectory, { deferTargets = false } = {}) {
+    const context = referenceContext(config, referenceDirectory)
+    const result = { references: [], errors: [], deferred: [] }
+    for (const source of [...config.pages].sort()) {
+        for (const { reference, target } of await guideReferences(source, config, md, context)) {
+            result.references.push(reference)
+            if (deferTargets && !target.invalid) {
+                result.deferred.push(reference)
+                continue
+            }
+            const reason = await targetIssue(target, context, md)
+            if (reason) result.errors.push({ ...reference, reason })
+        }
+    }
+    return result
 }
 
 export async function reportTypeLinks(root, referenceDirectory, { requireGenerated = false } = {}) {
