@@ -425,7 +425,21 @@ The following table shows the Node.js runtime's configuration options and their 
 
 ### Custom Protocol Adapter
 
-Register a custom protocol adapter with <Config>cds.protocols.example: {"path": "/custom", "impl": "custom-impl.js"}</Config>.
+Register a custom protocol adapter:
+
+```json
+{
+  "cds": {
+    "protocols": {
+      "example": {
+        "path": "/custom",
+        "impl": "custom-impl.js"
+      }
+    }
+  }
+}
+```
+
 Replace these placeholders with your protocol name and adapter implementation.
 
 Here, `example` is the protocol name, used in the shortcut `@example`, in `@protocol`, or in `.to('example')`.
