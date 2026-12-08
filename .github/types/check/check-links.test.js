@@ -47,7 +47,7 @@ test('checks production origins, malformed component URLs, and nested included l
     t.after(() => fs.rm(root, { recursive: true, force: true }))
     await fs.mkdir(path.join(root, 'guides/parts'), { recursive: true })
     await fs.mkdir(path.join(root, 'nodejs/types'), { recursive: true })
-    await fs.writeFile(path.join(root, 'guides/guide.md'), `[production](https://cap.js.org/nodejs/types/missing)
+    await fs.writeFile(path.join(root, 'guides/guide.md'), `[production](https://docs.example.org/nodejs/types/missing)
 [configured](https://docs.example.org/docs/nodejs/types/missing)
 <TypeScriptReference href="/nodejs/type/missing" />
 <TypeScriptReference href="/nodejs/types/Function.valid.md" />
@@ -96,7 +96,7 @@ test('pre-build checks defer targets but reject invalid component URLs; post-bui
     assert(after.errors.some(error => error.reason.startsWith('404:')))
 })
 
-test('configured site URL is primary; environment fallback and public aliases remain supported', async t => {
+test('only configured origins are used, with an environment fallback and no deployment aliases', async t => {
     const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'type-link-origins-'))
     t.after(() => fs.rm(root, { recursive: true, force: true }))
     const original = process.env.SITE_HOSTNAME
@@ -104,8 +104,7 @@ test('configured site URL is primary; environment fallback and public aliases re
     process.env.SITE_HOSTNAME = 'https://environment.example/'
     await fs.writeFile(path.join(root, 'guide.md'), `[configured](//configured.example/docs/nodejs/types/Missing)
 [relative](/nodejs/types/Missing)
-[legacy](https://cap.cloud.sap/docs/nodejs/types/Missing)
-[public](https://cap.js.org/docs/nodejs/types/Missing)
+[environment](https://environment.example/docs/nodejs/types/Missing)
 [unrelated](https://unrelated.example/docs/nodejs/types/Missing)
 `)
     const config = {
@@ -114,8 +113,8 @@ test('configured site URL is primary; environment fallback and public aliases re
     }
     const md = await createMarkdownRenderer(root)
     const configured = await checkTypeLinks(config, md)
-    assert.equal(configured.references.length, 4)
-    assert.equal(configured.errors.length, 4)
+    assert.equal(configured.references.length, 2)
+    assert.equal(configured.errors.length, 2)
     await fs.writeFile(path.join(root, 'guide.md'), '[environment](//environment.example/docs/nodejs/types/Missing)\n')
     delete config.site.themeConfig
     assert.equal((await checkTypeLinks(config, md)).errors.length, 1)
@@ -124,13 +123,39 @@ test('configured site URL is primary; environment fallback and public aliases re
     assert.equal((await checkTypeLinks(config, md)).errors.length, 1)
 })
 
+test('deployment hostnames, local ports, and internal base paths come entirely from configuration', async t => {
+    const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'configured-deployment-links-'))
+    t.after(() => fs.rm(root, { recursive: true, force: true }))
+    await fs.mkdir(path.join(root, 'guides'))
+    const md = await createMarkdownRenderer(root)
+    for (const siteURL of [
+        'http://localhost:8123/workspace/',
+        'https://internal.example/tenant/cap/docs/',
+        'https://renamed.example/different/site/',
+    ]) {
+        const url = new URL(siteURL)
+        await fs.writeFile(path.join(root, 'guides/guide.md'), `[absolute](${siteURL}nodejs/types/Missing)
+[relative](../nodejs/types/Missing)
+[other site](https://unrelated.example/nodejs/types/Missing)
+<TypeScriptReference href="http://localhost:9999/workspace/nodejs/types/Missing" />
+`)
+        const result = await checkTypeLinks({
+            srcDir: root, pages: ['guides/guide.md'],
+            site: { base: url.pathname, themeConfig: { capire: { siteURL } } },
+        }, md)
+        assert.equal(result.references.length, 3)
+        assert.equal(result.errors.filter(error => error.reason.startsWith('404:')).length, 2)
+        assert.equal(result.errors.filter(error => error.reason === 'invalid type-reference URL').length, 1)
+    }
+})
+
 test('checks all published guides, rewritten routes, relative links, obsolete pages, and API anchors', async t => {
     const root = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'type-links-'))
     t.after(() => fs.rm(root, { recursive: true, force: true }))
     const files = {
         '@external/guides/unlisted.md': `[valid](../nodejs/types/Function.serve.md)
 [base](/docs/nodejs/types/Function.serve.html?view=full)
-[canonical](https://cap.cloud.sap/docs/nodejs/types/Function.serve)
+[canonical](https://docs.example.org/docs/nodejs/types/Function.serve)
 <TypeScriptReference href="/nodejs/types/Function.serve#api-call" />
 [old](/nodejs/types/cds-dk.package.lib.build.Class.Plugin)
 [legacy](/types/out/Function.serve)
@@ -149,7 +174,8 @@ test('checks all published guides, rewritten routes, relative links, obsolete pa
     }
     const pages = Object.keys(files).filter(file => !file.endsWith('/hidden.md'))
     const config = {
-        srcDir: root, pages: [...pages, 'generated-guide.md'], site: { base: '/docs/' },
+        srcDir: root, pages: [...pages, 'generated-guide.md'],
+        site: { base: '/docs/', themeConfig: { capire: { siteURL: 'https://docs.example.org/docs/' } } },
         dynamicRoutes: [{ path: 'generated-guide.md', content: '[API](/nodejs/types/Function.serve)\n' }],
         rewrites: { map: Object.fromEntries(pages.map(file => [file, file.replace('@external/', '')])) },
     }

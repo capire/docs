@@ -7,8 +7,6 @@ import { Parser } from 'htmlparser2'
 import { expandGuide } from './guide-includes.js'
 import { checkGeneratedState } from './generated-state.js'
 
-// Known public aliases are not the base URL used to resolve guide links.
-const ORIGIN_ALIASES = ['https://cap.cloud.sap', 'https://cap.js.org']
 const SOURCE_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
 function route(filename) {
@@ -56,10 +54,10 @@ export function collectLinks(markdown, md) {
     return links
 }
 
-function typeTarget(href, guide, base, primaryOrigin, origins, component, html) {
+function typeTarget(href, guide, base, primaryOrigin, component, html) {
     let url
     try { url = new URL(href, primaryOrigin + base + guide.replace(/^\//, '')) } catch { return component ? { invalid: true } : null }
-    if (!origins.has(url.origin) && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+    if (url.origin !== primaryOrigin) {
         return component ? { invalid: true } : null
     }
     let pathname
@@ -81,9 +79,7 @@ function referenceContext(config, referenceDirectory) {
     }
     const siteURL = config.site.themeConfig?.capire?.siteURL ?? process.env.SITE_HOSTNAME ?? 'https://capire.invalid'
     const primaryOrigin = new URL(siteURL).origin
-    const origins = new Set([primaryOrigin, ...ORIGIN_ALIASES])
-    if (process.env.SITE_HOSTNAME) origins.add(new URL(process.env.SITE_HOSTNAME).origin)
-    return { pages, readPage, primaryOrigin, origins, anchors: new Map() }
+    return { pages, readPage, primaryOrigin, anchors: new Map() }
 }
 
 async function guideReferences(source, config, md, context) {
@@ -98,7 +94,7 @@ async function guideReferences(source, config, md, context) {
             const relative = path.relative(path.dirname(path.join(config.srcDir, source)), path.dirname(origin.file)).split(path.sep).join('/')
             baseGuide = path.posix.join(path.posix.dirname(guide), relative, '_include_')
         }
-        const target = typeTarget(link.href, baseGuide, config.site.base, context.primaryOrigin, context.origins, link.component, link.html)
+        const target = typeTarget(link.href, baseGuide, config.site.base, context.primaryOrigin, link.component, link.html)
         if (target) references.push({
             target,
             reference: { file: origin ? path.relative(config.srcDir, origin.file).split(path.sep).join('/') : source, href: link.href, line: origin?.line ?? link.line },

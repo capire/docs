@@ -7,5 +7,5 @@ test('local type links are deferred until build output exists; remote links are 
     assert.equal(typePagesAvailable(undefined, 'dist', () => false), false)
     assert.equal(typePagesAvailable('http://localhost:5173/docs/', 'dist', () => false), false)
     assert.equal(typePagesAvailable('http://127.0.0.1:5173/docs/', 'dist', () => true), true)
-    assert.equal(typePagesAvailable('https://cap.cloud.sap/docs/', 'dist', () => false), true)
+    assert.equal(typePagesAvailable('https://remote.example/site/', 'dist', () => false), true)
 })
