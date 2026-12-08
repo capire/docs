@@ -48,13 +48,16 @@ let hideTimer: ReturnType<typeof setTimeout> | undefined
 let loading = false
 let stopEscape: (() => void) | undefined
 
+const VIEWPORT_MARGIN = 16
+const TOOLTIP_GAP = 8
+
 function reposition() {
   if (!visible.value || !icon.value || !tooltip.value) return
   const target = icon.value.getBoundingClientRect()
   const panel = tooltip.value.getBoundingClientRect()
-  const left = Math.max(16, Math.min(target.left, window.innerWidth - panel.width - 16))
-  const top = target.bottom + panel.height + 8 <= window.innerHeight
-    ? target.bottom + 8 : Math.max(8, target.top - panel.height - 8)
+  const left = Math.max(VIEWPORT_MARGIN, Math.min(target.left, window.innerWidth - panel.width - VIEWPORT_MARGIN))
+  const top = target.bottom + panel.height + TOOLTIP_GAP <= window.innerHeight
+    ? target.bottom + TOOLTIP_GAP : Math.max(TOOLTIP_GAP, target.top - panel.height - TOOLTIP_GAP)
   position.value = { left: `${left}px`, top: `${top}px` }
 }
 
