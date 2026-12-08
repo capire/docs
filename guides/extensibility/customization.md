@@ -25,9 +25,17 @@ In this guide, you'll learn the following:
 
 Before we start, you need a **CAP-based [multitenant SaaS application](../multitenancy/)** that you can modify and deploy.
 
+The walkthrough below uses **Node.js** or **Java** as the SaaS application runtime. Pick the one that matches your host application.
+
+Also ensure you have the latest `@sap/cds-dk` installed globally:
+
+```sh
+npm update -g @sap/cds-dk
+```
+
+::: tip Jumpstart with XTravels (Node.js)
 This guide uses the **XTravels** sample (`github.com/capire/xtravels`). You don't need to read that repository's own readme to follow along: just run the following setup steps. Unlike a single-package app such as _bookshop_, XTravels is a **modular application** composed from several reuse packages: `@capire/xflights` (flights master data), `@capire/s4` (business partners), and `@capire/common` (shared currencies and regions). It's therefore set up as a local **npm workspace** so those cross-package dependencies resolve via symlinks.
 
-::: tip Jumpstart with XTravels
 Clone the sample and its reuse packages into a workspace, then install:
 
 ```sh
@@ -53,14 +61,53 @@ cd xtravels
 cds add multitenancy
 ```
 
-Also ensure you have the latest `@sap/cds-dk` installed globally:
-
-```sh
-npm update -g @sap/cds-dk
-```
+[Learn more about this multi-repo setup, including how the reuse APIs are linked.](../integration/inner-loops){.learn-more}
 :::
 
-[Learn more about this multi-repo setup, including how the reuse APIs are linked.](../integration/inner-loops){.learn-more}
+::: tip Jumpstart with XTravels Java
+This guide also works with **[xtravels-java](https://github.com/capire/xtravels-java)**, a CAP Java version of the same travel booking application. Clone it and its reuse packages into a workspace, then install NPM and Maven dependencies:
+
+```sh
+mkdir -p cap/samples && cd cap/samples
+echo '{"workspaces":["common"]}' > package.json
+git clone https://github.com/capire/xtravels-java xtravels
+git clone https://github.com/capire/xflights-java xflights
+git clone https://github.com/capire/common
+npm install
+```
+
+Install NPM dependencies for `xtravels` and its MTX sidecar:
+
+```sh
+cd xtravels && npm install && cd ..
+```
+
+Install the Maven reuse package from `xflights` into your local Maven repository:
+
+```sh
+cd xflights && mvn install && cd ..
+```
+
+Then enable multitenancy in the `xtravels` project:
+
+```sh
+cd xtravels
+cds add multitenancy
+npm install
+mvn spotless:apply
+mvn install
+```
+
+To follow this guide verbatim, rename the base app to match the Node.js sample:
+
+```sh
+npm pkg set name='@capire/xtravels' --prefix xtravels
+```
+
+This change is local to your workspace. If you later pull upstream updates to `xtravels-java`, the name in `package.json` will be reset and you'll need to run this command again.
+
+Whenever a `cds` command modifies Java project files, run `mvn spotless:apply` before the next `mvn` invocation to keep formatting consistent. The Spotless plugin is optional — you can remove it or replace it with your own formatter preference.
+:::
 
 ## As a SaaS Provider { #prep-as-provider }
 
@@ -317,21 +364,47 @@ Use three terminals for this setup: one for the sidecar, one for the host, and o
 
   1. Start the MTX sidecar. In your first terminal, from `xtravels-ext`:
 
-  ```sh
+  ::: code-group
+  ```sh [Node.js]
   cd ../samples/xtravels/mtx/sidecar
   cds watch
   ```
+  ```sh [Java]
+  cd ../samples/xtravels
+  cds watch mtx/sidecar
+  ```
+  :::
 
   The sidecar serves the subscription, deployment, and extensibility endpoints on **:4005**. Leave it running.
 
   2. After the sidecar is up, start the XTravels host. Open a second terminal in `xtravels-ext`:
 
-  ```sh
+  ::: code-group
+
+  ```sh [Node.js]
   cd ../samples/xtravels
   cds watch --with-mtx
   ```
 
-  The host serves the SaaS app on **:4114**.
+  ```sh [Java]
+  cd ../samples/xtravels
+  mvn cds:watch -Dspring-boot.run.profiles=with-mtx
+  ```
+
+  :::
+
+  ::: tip Java: skip initial load
+  If your app performs an initial data load at startup (e.g. via `ApplicationLifecycleService`), it will fail in `with-mtx` mode because no tenant context is available yet. Add `skip-initial-load=true` to your `application.yaml` under the `with-mtx` profile as a workaround:
+
+  ```yaml [application.yaml]
+  ---
+  spring:
+    config.activate.on-profile: with-mtx
+  skip-initial-load: true
+  ```
+  :::
+
+  The host serves the SaaS app on **:4114** (Node.js) or **:8080** (Java).
 
   3. Prepare and run the extension. Open a third terminal in `xtravels-ext`. Use it for the subscription, pull, and install commands below, and later for standalone `cds watch`.
 
@@ -498,9 +571,15 @@ To make the template **browsable out of the box**, copy the base app's `.csv` fi
   mkdir -p test/data
   ```
   2. Copy the app's own data from the base app's `db/data/`:
-  ```sh
+
+  ::: code-group
+  ```sh [Node.js]
   cp ../samples/xtravels/db/data/sap.capire.travels-{Travels,Bookings,Bookings.Supplements,TravelAgencies,TravelStatus,TravelStatus.texts,TravelPurposes,PaymentMethods,BookingStatus,BookingStatus.texts}.csv test/data/
   ```
+  ```sh [Java]
+  cp ../samples/xtravels/db/data/sap.capire.travels-{Travels,Bookings,Bookings.Supplements,Passengers,TravelAgencies,TravelStatus,TravelStatus.texts}.csv test/data/
+  ```
+  :::
 
   3. Copy the reuse code lists from `@capire/common`: (Currencies is handled separately later)
   ```sh
@@ -542,13 +621,19 @@ You don't need to change the other code lists (`sap.common-Currencies_texts`, `s
 
 Provide demo federated data for `customers` and `Flights`/`Supplements` locally. From the `xtravels-ext` folder:
 
-```sh
+::: code-group
+```sh [Node.js]
 # Customers: SAP S/4HANA business partners (@capire/s4)
 cp ../samples/s4/srv/external/data/API_BUSINESS_PARTNER.A_BusinessPartner{,Address}.csv test/data/
 
 # Flights, Airlines, Airports, Supplements: the FlightsService master data (@capire/xflights-data)
 cp ../samples/xflights/apis/data-service/data/sap.capire.flights.FlightsService.{Flights,Airlines,Airports,Supplements}.csv test/data/
 ```
+```sh [Java]
+# Flights, Airlines, Airports, Supplements: the xflights-java data-service API package
+cp ../samples/xflights/apis/data-service/src/main/resources/cds/capire/xflights-data/data/sap.capire.flights.data.{Flights,Airlines,Airports,Supplements}.csv test/data/
+```
+:::
 
 `Airlines` and `Airports` are needed so the flattened `airline`, `origin`, and `destination` names resolve, and `A_BusinessPartnerAddress` carries the customer address the UI shows.
 

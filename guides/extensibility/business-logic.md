@@ -22,7 +22,7 @@ An extension project can carry model extensions *and* handler code at the same t
 
 ## Prerequisites {#prerequisites}
 
-This guide continues with the **XTravels** sample (`github.com/capire/xtravels`) from the [model-extensibility guide](customization). Work through that guide's [SaaS Provider walkthrough](customization#prep-as-provider) first, up to and including [Provide Reference Logic for Local Runs](customization#reference-wiring): it creates an extension project template and runs it locally, with the base model, test data, and reference wiring that a standalone `cds watch` needs. You can skip its guide-publishing and deployment steps.
+This guide continues with the **XTravels** sample from the [model-extensibility guide](customization). Work through that guide's [SaaS Provider walkthrough](customization#prep-as-provider) first, up to and including [Provide Reference Logic for Local Runs](customization#reference-wiring): it creates an extension project template and runs it locally, with the base model, test data, and reference wiring that a standalone `cds watch` needs. You can skip its guide-publishing and deployment steps. Follow the **[Node.js](https://github.com/capire/xtravels)** or **[Java](https://github.com/capire/xtravels-java)** variant depending on your host application runtime.
 
 One addition is specific to code extensibility: the `@sap/cds-oyster` plugin, added in the next step. The SaaS provider runs a multitenant application. The extension developer can also test handlers in a standalone local project.
 
@@ -72,7 +72,11 @@ cds:
 
 Having two `@sap/cds` instances breaks the sidecar (its model-provider calls start failing). So **add the dependency to `mtx/sidecar/package.json` by hand** (as instructed) to keep `mtx/sidecar` free of its own `node_modules`. 
 
-The base app's `npm add @sap/cds-oyster` already hoisted `@sap/cds-oyster` to the workspace root, and the sidecar resolves its dependencies from that parent. 
+The base app's `npm add @sap/cds-oyster` already hoisted `@sap/cds-oyster` to the workspace root, and the sidecar resolves its dependencies from that parent.
+
+::: tip Java
+In the Java setup `mtx/sidecar` **is** a workspace member of `xtravels`, so this restriction does not apply. Run `npm install` from `xtravels/` after editing `mtx/sidecar/package.json` to hoist the new dependency.
+:::
 :::
 
 
@@ -167,11 +171,11 @@ annotate Travels with @(restrict: [
 
 :::
 
-For local tests, assign `alice` as a business reviewer in the test tenant `t1-ext`. Merge this user into `samples/xtravels/package.json`, keeping `bob` and any other users:
+For local tests, assign `alice` as a business reviewer in the test tenant `t1-ext`. Merge this user into the base app's config, keeping `bob` and any other users:
 
 ::: code-group
 
-```json [samples/xtravels/package.json]
+```json [Node.js — samples/xtravels/package.json]
 {
   "cds": {
     "requires": {
@@ -186,6 +190,18 @@ For local tests, assign `alice` as a business reviewer in the test tenant `t1-ex
     }
   }
 }
+```
+
+```yaml [Java — samples/xtravels/srv/src/main/resources/application.yaml]
+---
+spring:
+  config.activate.on-profile: with-mtx
+cds:
+  security.mock.users:
+    alice:
+      tenant: t1-ext
+      roles:
+      - reviewer
 ```
 
 :::
@@ -478,7 +494,8 @@ Adding `@sap/cds-oyster` extends the MTX `Extensions` table with new columns. Te
 
 Verify the activated handler against the **multitenant host** as `alice`, the reviewer you assigned to `t1-ext`. The host uses the provider's own wiring, so this also checks that the handler works without the local reference file:
 
-```sh
+::: code-group
+```sh [Node.js]
 curl -i -u alice: -X POST \
   'http://localhost:4114/odata/v4/travel/Travels(ID=159,IsActiveEntity=true)/TravelService.submitForReview' \
   -H 'Content-Type: application/json' -d '{}'
@@ -490,6 +507,19 @@ curl -i -u alice: -X POST \
 curl -u alice: \
   'http://localhost:4114/odata/v4/travel/Travels(ID=723,IsActiveEntity=true)?$select=ID,Status_code'
 ```
+```sh [Java]
+curl -i -u alice: -X POST \
+  'http://localhost:8080/odata/v4/travel/Travels(ID=159,IsActiveEntity=true)/TravelService.submitForReview' \
+  -H 'Content-Type: application/json' -d '{}'
+
+curl -i -u alice: -X POST \
+  'http://localhost:8080/odata/v4/travel/Travels(ID=723,IsActiveEntity=true)/TravelService.submitForReview' \
+  -H 'Content-Type: application/json' -d '{}'
+
+curl -u alice: \
+  'http://localhost:8080/odata/v4/travel/Travels(ID=723,IsActiveEntity=true)?$select=ID,Status_code'
+```
+:::
 
 Expect **409** for travel `159`, **204** for travel `723`, and `Status_code: "P"` on the final read. `bob` holds the extension-developer role. Use the business reviewer for these action requests.
 
