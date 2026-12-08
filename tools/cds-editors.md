@@ -445,6 +445,87 @@ This is on your own risk. Should there be problems data loss might occur, especi
 
 > We recommend adding _.bak_ to your _.gitignore_ file.
 
+### CDS Rename CLI { #cds-refactor }
+
+The `@sap/cds-lsp` package also provides a read-only command-line interface (`cds-refactor`) to calculate workspace-wide renames of CDS scalar elements and their references on disk. It never modifies files itself and is designed for both scripting and coding agents.
+
+#### Installation
+
+Install `@sap/cds-lsp` globally:
+
+```sh
+npm i -g @sap/cds-lsp
+```
+
+Alternatively, run it without a global install using `npx`:
+
+```sh
+npx --package=@sap/cds-lsp cds-refactor rename --help
+```
+
+#### Usage
+
+Run `cds-refactor rename` from your project directory:
+
+```sh
+cds-refactor rename --at db/schema.cds:5:3 --to longTitle
+```
+
+- `--at FILE:LINE:CHARACTER`: Target file (relative to the project root or absolute) and one-based UTF-16 cursor coordinates (for example, an emoji counts as two).
+- `--to NEWNAME`: Plain or delimited CDS identifier.
+- `--root PROJECT` (optional): Project directory to scan. Defaults to the current working directory (`cwd`).
+
+Run `cds-refactor rename --help` for the full command contract.
+
+#### Using with Coding Agents
+
+Because `cds-refactor rename` calculates the complete edit set from the compiled CDS model and refuses uncertain cases instead of guessing, it is well suited for coding agents. A single-sentence prompt is enough to point an agent to the CLI:
+
+> Rename `<element>` in `<file>` to `<newName>` using `cds-refactor rename` (run `cds-refactor rename --help` first), apply the returned edits only on `status: "success"`, and stop if the command refuses the rename.
+
+You can also add a short hint to your project's agent instructions (such as `AGENTS.md`) so agents use `cds-refactor rename` automatically for CDS element renames.
+
+#### Supported Scope and Persistence Protection
+
+The CLI shares the same calculation as editor rename. It supports scalar elements (including delimited names) in ordinary, `@cds.persistence.skip`, and `@cds.persistence.table` entities, namespaces, relative `using` imports, managed association keys, known unmanaged `ON` expressions, and single-source projections (including qualified paths, projection chains, services, omitted column lists, and top-level `*`).
+
+Explicit `as` clauses act as name boundaries, even when both sides match (such as `caption as caption`). When you rename an unaliased projection field where an upstream stored column or an independent stored branch must stay unchanged, the rename inserts `old as new` (`information.persistence.strategy: "projection-alias"`). Otherwise, it renames the element in place (`"owner-rename"`).
+
+Unsupported or uncertain cases refuse the whole rename with no edits rather than producing partial edits. This includes unsupported joins, nested expand or inline `*`, computed projection items, redirects, annotation references, operation consumers, inheritance, JSON/CSN consumers, unresolved imports, plugin `requires.model` consumers, invalid names, and name collisions. Unrelated declarations that do not reference the renamed element do not block the rename.
+
+::: warning Effects outside CDS sources
+A successful rename leaves valid CDS sources, but it can still change database column names, views, OData properties, or other external interfaces. The CLI does not inspect JavaScript/Java handlers, string references, i18n keys, or external repositories.
+:::
+
+#### Output, Exit Codes, and Refusal Categories
+
+Apart from `--help`, `cds-refactor rename` writes one JSON object to stdout; logs go to stderr.
+
+| Exit code | `status` | Payload |
+| --- | --- | --- |
+| `0` | `success` | `policy` (`"power"`), `positionEncoding` (`"utf-16"`), `workspaceEdit`, `snapshot`, `runtime`, `files` (`beforeSha256`/`afterSha256`), and `information.persistence` (`strategy`, `protectedArtifacts`, `affectedArtifacts`) |
+| `1` | `reject` | `reason: { code, message }`, no edits |
+| `2` | `error` | `reason: { code, message }`, no edits (`cli-failed`, `calculation-failed`, `shutdown-failed`) |
+
+Refusal reason codes carry stable category meanings; concrete details and source locations are in `reason.message`. New codes may be added over time without changing existing meanings:
+
+| Reason codes | Meaning |
+| --- | --- |
+| `unsupported-target`, `unsupported-form`, `unsupported-use`, `unsupported-consumer` | This rename is not supported; rename manually |
+| `uncertain-ownership` | The declaring definition or complete project inputs could not be verified |
+| `collision` | The new name already exists in scope |
+| `changed-reference` | The renamed model would compile, but an identifier would resolve to a different target |
+| `invalid-workspace-edit` | Returned edits or hashes are incomplete or differ from the calculated result |
+| `invalid-name`, `invalid-root`, `invalid-arguments` | Invalid CLI arguments or target identifier |
+| `invalid-model`, `invalid-input`, `empty-model` | The model does not compile, a JSON input is invalid, or no CDS sources were found |
+| `unverified-input`, `input-changed` | Inputs could not be read completely or changed during calculation; run again |
+
+#### Applying Edits Safely
+
+1. Apply edits only when `status` is `"success"`; do not fall back to text search-and-replace after a refusal.
+2. Re-check every file hash in `snapshot.files`, verify no relevant `.cds` files were added or removed, and confirm `runtime` still matches; re-run if anything changed.
+3. Apply all edits in `workspaceEdit.changes` over their original UTF-16 ranges (or none), verify each resulting `afterSha256`, and compile the model.
+
 ### GitHub Integration
 
 CAP is registered with GitHub [`linguist`](https://github.com/github-linguist/linguist) repository, which means you can use Markdown rendering on GitHub in `cds` code fences like so:
