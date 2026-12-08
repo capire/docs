@@ -455,4 +455,4 @@ service CatalogService {}
 //> serves CatalogService at: /odata/v4/catalog and /custom/catalog
 ```
 
-Configured protocols appear in CAP's generated development index page.
+Configured protocols appear in CAP's [generated development index page](../get-started/bookshop#generic-indexhtml).
