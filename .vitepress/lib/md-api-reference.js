@@ -1,9 +1,11 @@
 // Sanitizes generated API references and disables executable Markdown features.
 import sanitizeHtml from 'sanitize-html'
 import { highlightingStyles } from './type-highlighting.js'
+import { typeLinkCheck } from './type-links.js'
 
 // Downloaded API documentation is data, not a source of Vue components or code.
-export function install(md) {
+export function install(md, options) {
+    const checkLinks = typeLinkCheck(md, options)
     const asynchronous = new WeakSet()
     const isReference = env => /(?:^|\/)nodejs\/types\//.test(
         (env?.relativePath || env?.path || env?.realPath || '').replaceAll('\\', '/'))
@@ -35,6 +37,7 @@ export function install(md) {
         md.renderAsync = async (source, env = {}) => {
             if (!isReference(env)) {
                 const html = await renderAsync(source, env)
+                checkLinks(html, env)
                 metadata(env)
                 return html
             }

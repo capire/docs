@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const exec = promisify(execFile)
 
@@ -40,5 +41,16 @@ export async function ensureSources(directory, install = installSources) {
         return { stdout: '', stderr: '' }
     } catch {
         return install(directory)
+    }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    try {
+        const { stdout, stderr } = await installSources(fileURLToPath(new URL('..', import.meta.url)))
+        if (stdout) process.stdout.write(stdout)
+        if (stderr) process.stderr.write(stderr)
+    } catch (error) {
+        console.error(error.message) // eslint-disable-line no-console
+        process.exitCode = 1
     }
 }

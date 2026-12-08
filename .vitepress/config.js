@@ -228,7 +228,7 @@ config.markdown.config = md => {
   MdDiagramSvg.install(md)
   md.use(dl)
   TypeSignature.install(md)
-  MdApiReference.install(md)
+  MdApiReference.install(md, { base: config.base, siteURL: config.themeConfig.capire.siteURL })
 }
 
 // Add twoslash transformer to the markdown config (if requested as it slows down builds)

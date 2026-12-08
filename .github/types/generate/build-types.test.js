@@ -8,15 +8,10 @@ import { fileURLToPath } from 'node:url'
 import { build, createServer } from 'vitepress'
 import { isTypeBuild, prepareTypeReferences } from './build-types.js'
 
-test('production preparation skips dev and preview and generates before validation', async () => {
+test('production preparation generates, while dev and preview do not', async () => {
     const calls = []
     const options = {
-        root: '/fixture',
         generate: async () => calls.push('generate'),
-        validate: async root => {
-            assert.equal(root, '/fixture')
-            calls.push('validate')
-        },
     }
     await prepareTypeReferences({ ...options, nodeEnv: 'development', args: [] })
     await prepareTypeReferences({ ...options, nodeEnv: 'production', args: ['dev', '.'] })
@@ -24,7 +19,7 @@ test('production preparation skips dev and preview and generates before validati
     assert.deepEqual(calls, [])
     assert(isTypeBuild('production', ['build', '.']))
     await prepareTypeReferences({ ...options, nodeEnv: 'production', args: ['build', '.'] })
-    assert.deepEqual(calls, ['generate', 'validate'])
+    assert.deepEqual(calls, ['generate'])
 })
 
 async function fixture(t) {
@@ -45,13 +40,13 @@ import { install } from ${JSON.stringify(renderer)};
 import fs from 'node:fs/promises';
 const config = {
   themeConfig: { editLink: { pattern: 'https://example.org/edit/:path' } },
-  markdown: { config: md => { md.renderer.rules.em_open = () => '<em data-configured="true">'; install(md) } }
+  markdown: { config: md => { md.renderer.rules.em_open = () => '<em data-configured="true">'; install(md, { typeDirectory: ${JSON.stringify(path.join(root, 'nodejs/types'))} }) } }
 };
 await prepareTypeReferences({
-  root: ${JSON.stringify(root)},
   generate: async () => {
     await fs.mkdir(${JSON.stringify(path.join(root, 'nodejs/types'))}, { recursive: true });
     await fs.writeFile(${JSON.stringify(path.join(root, 'nodejs/types/Generated.md'))}, '# Generated reference');
+    await fs.writeFile(${JSON.stringify(path.join(root, 'nodejs/types/index.md'))}, '# API');
   }
 });
 export default config;
@@ -75,8 +70,8 @@ test('dev compiles and partial builds render the TS component with no generated 
     await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `
 import { prepareTypeReferences } from ${JSON.stringify(helper)};
 import { install } from ${JSON.stringify(renderer)};
-await prepareTypeReferences({ generate: async () => {}, validate: async () => {} });
-export default { markdown: { config: install } };
+await prepareTypeReferences({ generate: async () => {} });
+export default { markdown: { config: md => install(md, { typeDirectory: ${JSON.stringify(path.join(root, 'nodejs/types'))} }) } };
 `)
     await fs.writeFile(path.join(root, 'index.md'), `<script setup>\nimport TypeScriptReference from ${JSON.stringify(component)};\n</script>\n\n# Guide\n\n<TypeScriptReference href="${missing}" />\n`)
     process.env.NODE_ENV = 'development'

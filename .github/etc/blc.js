@@ -5,7 +5,7 @@ import { spawn } from 'child_process'
 import { readdirSync, existsSync, readFileSync } from 'fs'
 import { dirname, join, normalize } from 'path'
 import { parseArgs } from 'node:util'
-import { typePagesAvailable } from '../types/check/build-availability.js'
+import { typePagesAvailable } from '../../.vitepress/lib/type-links.js'
 
 const { Bright,Dim,Reset, foreground:{
     Red, Yellow, Green
