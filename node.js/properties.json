@@ -1,0 +1,1367 @@
+{
+  "properties": [
+    {
+      "header": true,
+      "name": "cds.server",
+      "doc": "Properties for the CAP Node.js server configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.server.shutdown_on_uncaught_errors",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Determines whether the server shuts down on uncaught errors."
+    },
+    {
+      "header": false,
+      "name": "cds.server.exit_on_multi_install",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Determines whether the server exits when multiple installations are detected."
+    },
+    {
+      "header": false,
+      "name": "cds.server.force_exit_timeout",
+      "type": "number",
+      "default": "1111",
+      "doc": "Timeout in milliseconds for forced exit after shutdown signal."
+    },
+    {
+      "header": false,
+      "name": "cds.server.body_parser",
+      "type": "object",
+      "doc": "Configuration for body parser middleware. Allows to configure all body parser options,<br>e.g. limit for maximum request body size."
+    },
+    {
+      "header": false,
+      "name": "cds.server.cors",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables Cross-Origin Resource Sharing (CORS) middleware. Enabled by default in development,<br>disabled in production."
+    },
+    {
+      "header": false,
+      "name": "cds.server.index",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables the index page listing all services. Enabled by default in development,<br>disabled in production."
+    },
+    {
+      "header": false,
+      "name": "cds.server.port",
+      "type": "number",
+      "default": "4004",
+      "doc": "The port on which the server listens for incoming requests."
+    },
+    {
+      "header": true,
+      "name": "cds.protocols",
+      "doc": "Properties for protocol adapters configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.protocols.odata-v4.path",
+      "type": "string",
+      "default": "/odata/v4",
+      "doc": "The base path for the OData V4 protocol adapter."
+    },
+    {
+      "header": false,
+      "name": "cds.protocols.odata-v2.path",
+      "type": "string",
+      "default": "/odata/v2",
+      "doc": "The base path for the OData V2 protocol adapter."
+    },
+    {
+      "header": false,
+      "name": "cds.protocols.rest.path",
+      "type": "string",
+      "default": "/rest",
+      "doc": "The base path for the REST protocol adapter."
+    },
+    {
+      "header": false,
+      "name": "cds.protocols.hcql.path",
+      "type": "string",
+      "default": "/hcql",
+      "doc": "The base path for the HCQL (Harmonized Cloud Query Language) protocol adapter."
+    },
+    {
+      "header": true,
+      "name": "cds.runtime",
+      "doc": "Properties for the CAP runtime behavior."
+    },
+    {
+      "header": false,
+      "name": "cds.runtime.patch_as_upsert",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Determines whether PATCH operations are treated as upserts."
+    },
+    {
+      "header": false,
+      "name": "cds.runtime.put_as_upsert",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Determines whether PUT operations are treated as upserts."
+    },
+    {
+      "header": false,
+      "name": "cds.runtime.put_as_replace",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Determines whether PUT operations replace the entire entity."
+    },
+    {
+      "header": true,
+      "name": "cds.features",
+      "doc": "Properties to control various CAP feature flags and behaviors."
+    },
+    {
+      "header": false,
+      "name": "cds.features.folders",
+      "type": "string",
+      "default": "fts/*",
+      "doc": "Pattern specifying where to find feature toggle definitions."
+    },
+    {
+      "header": false,
+      "name": "cds.features.sql_simple_queries",
+      "type": "number",
+      "default": "0",
+      "doc": "Controls the use of simple SQL queries optimization."
+    },
+    {
+      "header": false,
+      "name": "cds.features.pre_compile_edmxs",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Enables pre-compilation of EDMX files for OData services."
+    },
+    {
+      "header": false,
+      "name": "cds.features.live_reload",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables live reload of services during development."
+    },
+    {
+      "header": false,
+      "name": "cds.features.test_data",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables loading of test data from CSV files."
+    },
+    {
+      "header": false,
+      "name": "cds.features.test_mocks",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables mocking of external services for testing."
+    },
+    {
+      "header": false,
+      "name": "cds.features.with_mocks",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables mocking capabilities."
+    },
+    {
+      "header": false,
+      "name": "cds.features.mocked_bindings",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables mocked service bindings for local development."
+    },
+    {
+      "header": false,
+      "name": "cds.features.in_memory_db",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables the use of in-memory database for development."
+    },
+    {
+      "header": false,
+      "name": "cds.features.skip_unused",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Skips loading of unused model definitions to improve performance."
+    },
+    {
+      "header": false,
+      "name": "cds.features.deploy_data_onconflict",
+      "type": "string",
+      "default": "insert",
+      "doc": "Strategy for handling conflicts during data deployment. Possible values: 'insert', 'update'."
+    },
+    {
+      "header": false,
+      "name": "cds.features.assert_integrity",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Enables assertion of referential integrity constraints."
+    },
+    {
+      "header": false,
+      "name": "cds.features.precise_timestamps",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Enables precise timestamp handling with microseconds."
+    },
+    {
+      "header": false,
+      "name": "cds.features.ieee754compatible",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Ensures IEEE 754 compatible number handling."
+    },
+    {
+      "header": false,
+      "name": "cds.features.annotate_for_flows",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables annotations for SAP Build Process Automation flows."
+    },
+    {
+      "header": false,
+      "name": "cds.features.history_for_flows",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables change history tracking for flows."
+    },
+    {
+      "header": false,
+      "name": "cds.features.bulk_inserts_via_rest",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables bulk insert operations via REST protocol."
+    },
+    {
+      "header": true,
+      "name": "cds.fiori",
+      "doc": "Properties for SAP Fiori-specific features and behaviors."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.preview",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables Fiori preview application for testing services."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.routes",
+      "type": "boolean",
+      "default": "true (development), false (production)",
+      "doc": "Enables Fiori-specific routing."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.lean_draft",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables lean draft implementation for better performance."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.wrap_multiple_errors",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Wraps multiple error messages in a single response."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.draft_lock_timeout",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables timeout for draft locks."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.draft_deletion_timeout",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables timeout for draft deletion."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.draft_messages",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables draft-related messages."
+    },
+    {
+      "header": false,
+      "name": "cds.fiori.bypass_draft",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Allows bypassing draft handling in certain scenarios."
+    },
+    {
+      "header": true,
+      "name": "cds.log",
+      "doc": "Properties for logging configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.log.format",
+      "type": "string",
+      "default": "plain (development), json (production)",
+      "doc": "Log format. Possible values: 'plain', 'json'."
+    },
+    {
+      "header": false,
+      "name": "cds.log.levels.compile",
+      "type": "string",
+      "default": "warn",
+      "doc": "Log level for compilation messages."
+    },
+    {
+      "header": false,
+      "name": "cds.log.levels.cli",
+      "type": "string",
+      "default": "warn",
+      "doc": "Log level for CLI messages."
+    },
+    {
+      "header": false,
+      "name": "cds.log.service",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Enables service-level logging."
+    },
+    {
+      "header": false,
+      "name": "cds.log.user",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Includes user information in logs."
+    },
+    {
+      "header": false,
+      "name": "cds.log.mask_headers",
+      "type": "array",
+      "default": "['/authorization/i', '/cookie/i', '/cert/i', '/ssl/i', '/api-key/i']",
+      "doc": "Regular expressions for HTTP headers that should be masked in logs."
+    },
+    {
+      "header": true,
+      "name": "cds.folders",
+      "doc": "Properties defining the project folder structure."
+    },
+    {
+      "header": false,
+      "name": "cds.folders.db",
+      "type": "string",
+      "default": "db/",
+      "doc": "Path to the database models folder."
+    },
+    {
+      "header": false,
+      "name": "cds.folders.srv",
+      "type": "string",
+      "default": "srv/",
+      "doc": "Path to the service definitions folder."
+    },
+    {
+      "header": false,
+      "name": "cds.folders.app",
+      "type": "string",
+      "default": "app/",
+      "doc": "Path to the application folder."
+    },
+    {
+      "header": false,
+      "name": "cds.folders.apps",
+      "type": "string",
+      "default": "app/*",
+      "doc": "Pattern for multiple application folders."
+    },
+    {
+      "header": true,
+      "name": "cds.i18n",
+      "doc": "Properties for internationalization (i18n) configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.i18n.file",
+      "type": "string",
+      "default": "i18n",
+      "doc": "File basename for i18n files (without extension)."
+    },
+    {
+      "header": false,
+      "name": "cds.i18n.folders",
+      "type": "array",
+      "default": "['_i18n', 'i18n']",
+      "doc": "Folders to search for i18n files."
+    },
+    {
+      "header": false,
+      "name": "cds.i18n.languages",
+      "type": "string",
+      "default": "all",
+      "doc": "Languages to support. Use 'all' or specify an array like ['en', 'de', ...]."
+    },
+    {
+      "header": false,
+      "name": "cds.i18n.default_language",
+      "type": "string",
+      "default": "en",
+      "doc": "Default fallback language."
+    },
+    {
+      "header": false,
+      "name": "cds.i18n.preserved_locales",
+      "type": "array",
+      "default": "['en_GB', 'es_CO', 'es_MX', 'fr_CA', 'pt_PT', 'zh_CN', 'zh_HK', 'zh_TW']",
+      "doc": "List of locale codes that should be preserved (not normalized to language-only codes)."
+    },
+    {
+      "header": true,
+      "name": "cds.odata",
+      "doc": "Properties for OData protocol adapter configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.version",
+      "type": "string",
+      "default": "v4",
+      "doc": "Default OData version. Possible values: 'v2', 'v4'."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.context_with_columns",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Includes column information in the OData context."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.max_batch_header_size",
+      "type": "string",
+      "default": "64KiB",
+      "doc": "Maximum size for batch request headers."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.max_batch_parallelization",
+      "type": "number",
+      "default": "1",
+      "doc": "Maximum number of parallel batch request executions."
+    },
+    {
+      "header": true,
+      "name": "cds.odata.flavors",
+      "doc": "OData flavor configurations for different API styles."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.flavors.v2",
+      "type": "object",
+      "doc": "Configuration for OData V2 flavor."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.flavors.v4",
+      "type": "object",
+      "doc": "Configuration for OData V4 flavor."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.flavors.w4",
+      "type": "object",
+      "doc": "Configuration for OData V4 flavor optimized for Fiori (ODM) with containment and structs."
+    },
+    {
+      "header": false,
+      "name": "cds.odata.flavors.x4",
+      "type": "object",
+      "doc": "Configuration for OData V4 flavor for A2X APIs with full support for containment,<br>structs, refs, and cross-service references."
+    },
+    {
+      "header": true,
+      "name": "cds.sql",
+      "doc": "Properties for SQL-related configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.sql.names",
+      "type": "string",
+      "default": "plain",
+      "doc": "Naming convention for SQL artifacts. Possible values: 'plain', 'quoted', 'hdbcds'."
+    },
+    {
+      "header": false,
+      "name": "cds.sql.dialect",
+      "type": "string",
+      "default": "sqlite",
+      "doc": "SQL dialect. Possible values: 'sqlite', 'hana', 'postgres', 'h2'."
+    },
+    {
+      "header": false,
+      "name": "cds.sql.native_hana_associations",
+      "type": "boolean",
+      "doc": "Enables native HANA association handling."
+    },
+    {
+      "header": true,
+      "name": "cds.hana",
+      "doc": "Properties for SAP HANA-specific configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.hana.deploy-format",
+      "type": "string",
+      "default": "hdbtable",
+      "doc": "Format for HANA deployment artifacts. Possible values: 'hdbtable', 'hdbcds'."
+    },
+    {
+      "header": false,
+      "name": "cds.hana.journal.change-mode",
+      "type": "string",
+      "default": "alter",
+      "doc": "Change tracking mode for schema evolution."
+    },
+    {
+      "header": true,
+      "name": "cds.build",
+      "doc": "Properties for build configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.build.target",
+      "type": "string",
+      "default": "gen",
+      "doc": "Target directory for build output."
+    },
+    {
+      "header": true,
+      "name": "cds.query",
+      "doc": "Properties for query execution configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.query.limit.max",
+      "type": "number",
+      "default": "1000",
+      "doc": "Maximum number of records returned by a single query."
+    },
+    {
+      "header": true,
+      "name": "cds.remote",
+      "doc": "Properties for remote service consumption."
+    },
+    {
+      "header": false,
+      "name": "cds.remote.timeout",
+      "type": "string",
+      "default": "10s",
+      "doc": "Timeout for remote service calls."
+    },
+    {
+      "header": false,
+      "name": "cds.remote.cache_size",
+      "type": "number",
+      "default": "0",
+      "doc": "Cache size for remote service responses."
+    },
+    {
+      "header": false,
+      "name": "cds.remote.cache_expiry_buffer",
+      "type": "string",
+      "default": "5min",
+      "doc": "Buffer time before cache expiry."
+    },
+    {
+      "header": true,
+      "name": "cds.requires",
+      "doc": "Configuration for required services (databases, messaging, authentication, etc.)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db",
+      "type": "object",
+      "doc": "Database service configuration. Can be set to a kind reference like 'sql', 'sqlite',<br>'hana', or a full configuration object."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.kind",
+      "type": "string",
+      "doc": "Database kind. Possible values: 'sql', 'sqlite', 'hana', 'postgres', 'h2'."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.impl",
+      "type": "string",
+      "doc": "Implementation module for the database service. E.g., '@cap-js/sqlite', '@cap-js/hana'."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials",
+      "type": "object",
+      "doc": "Database credentials including connection details like url, host, port, user, password."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.url",
+      "type": "string",
+      "doc": "Database connection URL. Use ':memory:' for in-memory SQLite database."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.model",
+      "type": "string",
+      "doc": "Path to the database model, typically 'db/'."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.data",
+      "type": "array",
+      "default": "['db/data', 'db/csv', 'test/data'] (development), ['db/data', 'db/csv'] (production)",
+      "doc": "Paths to CSV data files for initial database seeding."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.auth",
+      "doc": "Authentication service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.kind",
+      "type": "string",
+      "default": "mocked-auth (development), jwt-auth (production)",
+      "doc": "Authentication strategy. Possible values: 'mocked-auth', 'jwt-auth', 'xsuaa-auth',<br>'ias-auth', 'basic-auth', 'dummy-auth'."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.impl",
+      "type": "string",
+      "doc": "Custom authentication implementation module."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials",
+      "type": "object",
+      "doc": "Authentication service credentials (e.g., XSUAA or IAS configuration)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.vcap",
+      "type": "object",
+      "doc": "VCAP service binding configuration for authentication service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.vcap.label",
+      "type": "string",
+      "doc": "VCAP service label for authentication. E.g., 'xsuaa', 'identity'."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.messaging",
+      "doc": "Messaging service configuration for event-driven architectures."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.kind",
+      "type": "string",
+      "default": "file-based-messaging (development), enterprise-messaging (production)",
+      "doc": "Messaging service kind. Possible values: 'local-messaging', 'file-based-messaging',<br>'enterprise-messaging', 'enterprise-messaging-http', 'enterprise-messaging-amqp',<br>'event-mesh', 'kafka', 'redis-messaging'."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.impl",
+      "type": "string",
+      "doc": "Implementation module for the messaging service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials",
+      "type": "object",
+      "doc": "Messaging service credentials."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.outboxed",
+      "type": "boolean",
+      "doc": "Enables transactional outbox pattern for messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.vcap",
+      "type": "object",
+      "doc": "VCAP service binding configuration for messaging service."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.multitenancy",
+      "doc": "Multitenancy service configuration for SaaS applications."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.queue",
+      "type": "boolean | object",
+      "default": "true",
+      "doc": "Event queue configuration for asynchronous processing. Can be true (use defaults),<br>false (disable), or an object with detailed configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.queue.kind",
+      "type": "string",
+      "default": "persistent-queue",
+      "doc": "Queue implementation. Possible values: 'in-memory-queue', 'persistent-queue'."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.queue.maxAttempts",
+      "type": "number",
+      "default": "10",
+      "doc": "Maximum number of retry attempts for failed queue entries."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.queue.timeout",
+      "type": "string",
+      "default": "1h",
+      "doc": "Timeout for queue entry processing."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.queue.chunkSize",
+      "type": "number",
+      "default": "10",
+      "doc": "Number of queue entries processed in one batch."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.queue.parallel",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Enables parallel processing of queue entries."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.scheduling",
+      "doc": "Job scheduling service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.scheduling",
+      "type": "boolean | object",
+      "default": "true",
+      "doc": "Enables job scheduling capabilities. Requires both db and queue to be configured."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.scheduling.impl",
+      "type": "string",
+      "doc": "Implementation module for scheduling service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.scheduling.queued",
+      "type": "boolean",
+      "default": "true",
+      "doc": "Uses queue for scheduled job execution."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.scheduling.markerInterval",
+      "type": "string",
+      "default": "1h",
+      "doc": "Interval for creating scheduling markers."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.scheduling.flushInterval",
+      "type": "string",
+      "default": "1h",
+      "doc": "Interval for flushing scheduled jobs."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.<service>",
+      "doc": "Configuration for custom or remote services."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.kind",
+      "type": "string",
+      "doc": "Service kind reference for prototype chaining. References another service configuration<br>or a predefined kind like 'odata', 'rest', 'hcql', 'graphql'."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.impl",
+      "type": "string",
+      "doc": "Path to the service implementation module. Can be absolute or relative (prefix with './')."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.model",
+      "type": "string | array",
+      "doc": "Path(s) to CDS model files for the service. Used for external service definitions."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.service",
+      "type": "string",
+      "doc": "Name of the service definition in the model. Defaults to the service key name."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.credentials",
+      "type": "object",
+      "doc": "Service credentials including connection details. Typically includes 'url' and<br>authentication information."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.credentials.url",
+      "type": "string",
+      "doc": "URL endpoint for the external service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.vcap",
+      "type": "object",
+      "doc": "VCAP service binding configuration for matching service bindings in Cloud Foundry."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.vcap.name",
+      "type": "string",
+      "doc": "VCAP service instance name to match."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.vcap.label",
+      "type": "string",
+      "doc": "VCAP service label to match."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.vcap.tags",
+      "type": "string | array",
+      "doc": "VCAP service tags to match."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.vcap.plan",
+      "type": "string",
+      "doc": "VCAP service plan to match."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.kinds",
+      "doc": "Predefined service kind configurations that can be referenced via 'kind' property."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.kinds.sqlite",
+      "type": "object",
+      "doc": "SQLite database service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.kinds.hana",
+      "type": "object",
+      "doc": "SAP HANA database service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.kinds.odata",
+      "type": "object",
+      "doc": "OData remote service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.kinds.rest",
+      "type": "object",
+      "doc": "REST remote service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.kinds.jwt-auth",
+      "type": "object",
+      "doc": "JWT-based authentication (XSUAA) configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.kinds.mocked-auth",
+      "type": "object",
+      "doc": "Mocked authentication for development with predefined users."
+    },
+    {
+      "header": true,
+      "name": "cds.cdsc",
+      "doc": "CDS compiler configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.cdsc.moduleLookupDirectories",
+      "type": "array",
+      "default": "['node_modules/']",
+      "doc": "Directories to search for CDS modules during compilation."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.db.credentials",
+      "doc": "Database connection credentials. Structure varies by database kind."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.host",
+      "type": "string",
+      "doc": "Database server hostname (for HANA, PostgreSQL, etc.)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.port",
+      "type": "number",
+      "doc": "Database server port number."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.user",
+      "type": "string",
+      "doc": "Database user name."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.password",
+      "type": "string",
+      "doc": "Database user password."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.database",
+      "type": "string",
+      "doc": "Database name (for PostgreSQL, etc.)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.schema",
+      "type": "string",
+      "doc": "Database schema name (for HANA, etc.)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.certificate",
+      "type": "string",
+      "doc": "SSL certificate for secure database connections."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.encrypt",
+      "type": "boolean",
+      "doc": "Enables SSL encryption for database connections."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.credentials.ssl",
+      "type": "boolean | object",
+      "doc": "SSL configuration for database connections (PostgreSQL, etc.)."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.db.pool",
+      "doc": "Database connection pool configuration (SQLite, etc.)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.pool.min",
+      "type": "number",
+      "default": "1",
+      "doc": "Minimum number of connections in the pool."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.pool.max",
+      "type": "number",
+      "default": "1",
+      "doc": "Maximum number of connections in the pool."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.db.pool.evictionRunIntervalMillis",
+      "type": "number",
+      "default": "0",
+      "doc": "Interval in milliseconds for connection pool eviction runs."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.auth.credentials",
+      "doc": "Authentication service credentials. Structure varies by authentication kind."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.clientid",
+      "type": "string",
+      "doc": "OAuth client ID (for XSUAA, IAS, etc.)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.clientsecret",
+      "type": "string",
+      "doc": "OAuth client secret."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.url",
+      "type": "string",
+      "doc": "OAuth server URL or authentication service endpoint."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.uaadomain",
+      "type": "string",
+      "doc": "UAA domain for XSUAA authentication."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.xsappname",
+      "type": "string",
+      "doc": "Application name registered in XSUAA."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.tenantid",
+      "type": "string",
+      "doc": "Tenant ID for XSUAA authentication."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.tenantmode",
+      "type": "string",
+      "doc": "Tenant mode for XSUAA (shared, dedicated)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.verificationkey",
+      "type": "string",
+      "doc": "Public key for JWT token verification."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.credentials.domain",
+      "type": "string",
+      "doc": "Domain for IAS authentication."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.auth.users",
+      "doc": "User definitions for mocked authentication in development."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>",
+      "type": "object",
+      "doc": "Configuration for a mock user. The key serves as username if 'name' is not specified."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.id",
+      "type": "string",
+      "doc": "User ID for the mock user."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.name",
+      "type": "string",
+      "doc": "User name for the mock user."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.password",
+      "type": "string",
+      "doc": "Password for the mock user (optional)."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.tenant",
+      "type": "string",
+      "doc": "Tenant ID assigned to the mock user."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.roles",
+      "type": "array",
+      "doc": "List of roles assigned to the mock user."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.features",
+      "type": "array",
+      "doc": "List of feature toggles enabled for this mock user."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.attributes",
+      "type": "object",
+      "doc": "Custom user attributes as key-value pairs."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.systemUser",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Marks this mock user as a system user."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.privileged",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Marks this mock user as a privileged user."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.users.<key>.internalUser",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Marks this mock user as an internal user."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.auth.tenants",
+      "doc": "Tenant definitions for mocked authentication in development."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.tenants.<key>",
+      "type": "object",
+      "doc": "Configuration for a mock tenant."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.tenants.<key>.name",
+      "type": "string",
+      "doc": "Name of the mock tenant."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.auth.tenants.<key>.features",
+      "type": "array",
+      "doc": "List of feature toggles enabled for this mock tenant."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.messaging.credentials",
+      "doc": "Messaging service credentials. Structure varies by messaging kind."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.protocol",
+      "type": "array",
+      "doc": "List of supported protocols (e.g., ['httprest'], ['amqp10ws'])."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.uri",
+      "type": "string",
+      "doc": "Messaging service URI."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.management",
+      "type": "array",
+      "doc": "Management endpoint configuration for Enterprise Messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.messaging",
+      "type": "array",
+      "doc": "Messaging endpoint configuration for Enterprise Messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.brokers",
+      "type": "array",
+      "doc": "List of Kafka broker URLs."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.clientId",
+      "type": "string",
+      "doc": "Client ID for Kafka messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.hostname",
+      "type": "string",
+      "doc": "Redis server hostname for Redis messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.port",
+      "type": "number",
+      "doc": "Redis server port number."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.password",
+      "type": "string",
+      "doc": "Redis server password."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.tls",
+      "type": "boolean | object",
+      "doc": "TLS configuration for Redis messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.ssl",
+      "type": "boolean | object",
+      "doc": "SSL configuration for Kafka messaging."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.messaging.credentials.sasl",
+      "doc": "SASL authentication configuration for Kafka."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.sasl.mechanism",
+      "type": "string",
+      "doc": "SASL mechanism (e.g., 'plain', 'scram-sha-256', 'scram-sha-512')."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.sasl.username",
+      "type": "string",
+      "doc": "SASL username for Kafka authentication."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.credentials.sasl.password",
+      "type": "string",
+      "doc": "SASL password for Kafka authentication."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.topic",
+      "type": "string",
+      "default": "cds.default",
+      "doc": "Default topic name for Kafka messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.file",
+      "type": "string",
+      "default": "~/.cds-msg-box",
+      "doc": "File path for file-based messaging."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.messaging.deployForProvider",
+      "type": "boolean",
+      "doc": "Determines if messaging resources should be deployed for provider scenarios."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.destinations",
+      "doc": "SAP BTP Destination service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.destinations.credentials",
+      "type": "object",
+      "doc": "Destination service credentials."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.destinations.credentials.clientid",
+      "type": "string",
+      "doc": "OAuth client ID for Destination service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.destinations.credentials.clientsecret",
+      "type": "string",
+      "doc": "OAuth client secret for Destination service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.destinations.credentials.uri",
+      "type": "string",
+      "doc": "Destination service URI."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.destinations.credentials.url",
+      "type": "string",
+      "doc": "Destination service URL."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.connectivity",
+      "doc": "SAP BTP Connectivity service configuration."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.connectivity.credentials",
+      "type": "object",
+      "doc": "Connectivity service credentials."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.connectivity.credentials.onpremise_proxy_host",
+      "type": "string",
+      "doc": "On-premise proxy hostname."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.connectivity.credentials.onpremise_proxy_port",
+      "type": "number",
+      "doc": "On-premise proxy port number."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.connectivity.credentials.onpremise_proxy_ldap_port",
+      "type": "number",
+      "doc": "On-premise proxy LDAP port number."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.connectivity.credentials.clientid",
+      "type": "string",
+      "doc": "OAuth client ID for Connectivity service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.connectivity.credentials.clientsecret",
+      "type": "string",
+      "doc": "OAuth client secret for Connectivity service."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.connectivity.credentials.token_service_url",
+      "type": "string",
+      "doc": "Token service URL for Connectivity service authentication."
+    },
+    {
+      "header": true,
+      "name": "cds.requires.<service>.credentials.headers",
+      "doc": "Custom HTTP headers for remote service calls."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.credentials.headers.<name>",
+      "type": "string",
+      "doc": "Value for a custom HTTP header."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.credentials.authentication",
+      "type": "string",
+      "doc": "Authentication type for remote services (e.g., 'BasicAuthentication')."
+    },
+    {
+      "header": false,
+      "name": "cds.requires.<service>.external",
+      "type": "boolean",
+      "doc": "Marks this service as an external service."
+    }
+  ]
+}

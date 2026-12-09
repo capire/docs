@@ -54,6 +54,8 @@
 # [cds. env](cds-env)
 # [cds. utils](cds-utils)
 
+# [Configuration Properties](properties)
+
 # [Event Queues](event-queues)
 # [Serving Fiori UIs](fiori)
 # [Transactions](cds-tx)
