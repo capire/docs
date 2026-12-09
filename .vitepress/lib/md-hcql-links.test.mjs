@@ -46,20 +46,6 @@ function links(html) {
 }
 
 for (const rewritten of [false, true]) {
-  test(`included agent instructions use published paths${rewritten ? ' with source-path rewrites' : ''}`, async () => {
-    const result = links(await render('guides/ai/coding-agents.md', undefined, rewritten))
-    for (const [label, target] of [
-      ['@hcql', 'protocols/hcql'],
-      ['Core QL runtime queries', 'protocols/hcql/core-ql'],
-      ['@odata', 'protocols/odata'],
-      ['@cap-js/sqlite', 'databases/sqlite'],
-      ['@cap-js/hana', 'databases/hana'],
-    ]) {
-      const url = new URL(result.get(label), 'https://capire.invalid/docs/guides/ai/coding-agents')
-      assert.equal(url.href, `https://capire.invalid/docs/guides/${target}`)
-    }
-  })
-
   test(`merged guide uses local reference anchors${rewritten ? ' with source-path rewrites' : ''}`, async () => {
     const result = links(await render('guides/protocols/hcql.md', undefined, rewritten))
     assert.equal(result.get('bounded expands and aggregation'), '#bounded-expands-and-aggregation')

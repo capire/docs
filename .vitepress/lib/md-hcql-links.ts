@@ -1,9 +1,7 @@
 import type { MarkdownRenderer } from 'vitepress'
 
 const guide = 'guides/protocols/hcql.md'
-const agentGuide = 'guides/ai/coding-agents.md'
 const referenceRoot = '/guides/protocols/hcql/'
-const agentReferenceRoot = '/guides/ai/'
 const sections: Record<string, string> = {
   serving: 'serving-hcql',
   discovery: 'discovery-examples',
@@ -17,7 +15,7 @@ export function install(md: MarkdownRenderer) {
     const { relativePath, includes = [] } = state.env
     if (typeof relativePath !== 'string') return
     const page = relativePath.replace(/\\/g, '/').replace(/^@external\//, '')
-    if (page !== guide && page !== agentGuide) return
+    if (page !== guide) return
     if (!Array.isArray(includes)) return
 
     const anchors = new Set(state.tokens
@@ -36,14 +34,6 @@ export function install(md: MarkdownRenderer) {
         if (link.type !== 'link_open') continue
         const href = link.attrGet('href')
         if (typeof href !== 'string' || href.startsWith('#') || /^(?:[\w+.-]+:|\/\/)/.test(href)) continue
-
-        if (page === agentGuide) {
-          if (includeDirs.at(-1)?.endsWith(agentReferenceRoot.slice(0, -1))) {
-            const url = new URL(href, `https://capire.invalid${agentReferenceRoot}`)
-            link.attrSet('href', url.pathname + url.search + url.hash)
-          }
-          continue
-        }
 
         const inReference = includeDirs.at(-1)?.endsWith(referenceRoot.slice(0, -1))
         const url = new URL(href, `https://capire.invalid${inReference ? referenceRoot : '/guides/protocols/hcql'}`)
