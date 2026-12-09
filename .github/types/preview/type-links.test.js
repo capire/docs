@@ -29,6 +29,11 @@ test('rendered type links use configured deployment URLs and validate pages and 
     assert.throws(() => check('<TypeScriptReference href="" />', env), /invalid type-reference URL/)
     assert.throws(() => check('<TypeScriptReference href="http://[invalid" />', env), /invalid type-reference URL/)
     assert.throws(() => check('<a href="/tenant/docs/nodejs/types/Existing.md">API</a>', env), /invalid type-reference URL/)
+    check('<a href="/assets/100%done.txt">Unrelated asset</a>', env)
+    assert.throws(() => check('<a href="/tenant/docs/nodejs/types/Invalid%name">API</a>', env), /invalid type-reference URL/)
+    const relative = typeLinkCheck(md, { typeDirectory: root, base: './', siteURL: 'https://configured.example/' })
+    relative('<a href="../../nodejs/types/Existing.html#api-call">API</a>', { relativePath: 'guides/nested/guide.md' })
+    assert.throws(() => relative('<a href="../../nodejs/types/Missing.html">API</a>', { relativePath: 'guides/nested/guide.md' }), /missing type-reference page/)
 })
 
 test('native VitePress expansion exposes broken links in multiline, repeated, and inline includes', async t => {

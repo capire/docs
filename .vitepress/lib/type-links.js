@@ -13,10 +13,12 @@ export function typePagesAvailable(base, distDirectory, exists = existsSync) {
 
 export function typeLinkCheck(md, { typeDirectory = DIRECTORY, base = '/', siteURL = 'https://reference.invalid' } = {}) {
     const origin = new URL(siteURL).origin
+    const basePath = new URL(base, origin + '/').pathname.replace(/\/?$/, '/')
+    const stripBase = pathname => basePath !== '/' && pathname.startsWith(basePath) ? '/' + pathname.slice(basePath.length) : pathname
     const files = new Map()
     return (html, env = {}) => {
         if (process.env.NODE_ENV !== 'production' || !existsSync(path.join(typeDirectory, 'index.md'))) return
-        const page = new URL(base + (env.relativePath ?? 'index.md').replace(/\.md$/, '.html'), origin)
+        const page = new URL(basePath + (env.relativePath ?? 'index.md').replace(/\.md$/, '.html'), origin)
         const links = []
         new Parser({ onopentag(name, attrs) {
             if (name === 'typescriptreference' || (name === 'a' && attrs.href)) {
@@ -35,14 +37,17 @@ export function typeLinkCheck(md, { typeDirectory = DIRECTORY, base = '/', siteU
                 continue
             }
             let pathname
-            try { pathname = decodeURIComponent(url.pathname) } catch { fail(href, 'invalid type-reference URL') }
-            const based = pathname.startsWith(base)
-            if (base !== '/' && pathname.startsWith(base)) pathname = '/' + pathname.slice(base.length)
+            try { pathname = decodeURIComponent(url.pathname) } catch {
+                if (component || /^\/(?:nodejs\/types|types\/out)(?:\/|$)/.test(stripBase(url.pathname))) fail(href, 'invalid type-reference URL')
+                continue
+            }
+            const based = pathname.startsWith(basePath)
+            pathname = stripBase(pathname)
             if (!pathname.startsWith('/nodejs/types/') && pathname !== '/nodejs/types') {
                 if (component || pathname.startsWith('/types/out/')) fail(href, 'invalid type-reference URL')
                 continue
             }
-            if (!component && base !== '/' && !based) fail(href, 'type-reference URL is missing the configured base path')
+            if (!component && basePath !== '/' && !based) fail(href, 'type-reference URL is missing the configured base path')
             const name = pathname.slice('/nodejs/types'.length).replace(/^\//, '').replace(/\.html$/, '') || 'index'
             if (name.includes('/') || name.includes('\\') || name.endsWith('.md')) fail(href, 'invalid type-reference URL')
             if (!files.has(name)) {
