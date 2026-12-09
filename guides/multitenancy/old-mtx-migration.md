@@ -2,7 +2,6 @@
 description: >
   Explains how to migrate from <code>@sap/cds-mtx</code> (aka Old MTX) to 'streamlined' <code>@sap/cds-mtxs</code>.
 sitemap: false
-impl-variants: true
 ---
 
 # Migration from Old MTX {#migration}
@@ -11,8 +10,6 @@ Towards new multitenancy capabilities
 {.subtitle}
 
 <div v-html="$frontmatter?.description" />
-
-<ImplVariantsHint />
 
 ::: warning Separate model changes from migration
 We strongly recommended to separate any model changes from the migration. If you need to do model changes for the migration, please deploy the application
@@ -93,56 +90,34 @@ To switch to `@sap/cds-mtxs`, you need to change your project configuration, you
 
 ### Adapt Project Configuration
 
-<div class="impl node">
+To switch your Node.js project to `@sap/cds-mtxs`, replace `@sap/cds-mtx` with `@sap/cds-mtxs`. For Java, create a new sidecar based on `@sap/cds-mtxs`:
 
-#### Switch to `@sap/cds-mtxs`
+::: code-group
+```sh [Node.js]
+npm remove @sap/cds-mtx
+npm add @sap/cds-mtxs
+```
 
-To switch your Node.js project to `@sap/cds-mtxs`, perform the following steps:
+```sh [Java]
+cds add multitenancy
+```
+:::
 
-1. Remove `@sap/cds-mtx`:
-   ```sh
-   npm remove @sap/cds-mtx
-   ```
-2. Add `@sap/cds-mtxs`:
-   ```sh
-   npm add @sap/cds-mtxs
-   ```
-3. Open your _package.json_ and add the following:
+#### Node.js: Switch to `@sap/cds-mtxs` {#switch-to-sap-cds-mtxs}
 
-   ```json
-   "cds": {
-       "requires": {
-           "multitenancy": true
-       }
-   }
-
-   ```
-
-#### Enable Extensibility
-
-If your project supports extensibility, you need to enable extensibility in your configuration.
-To do so, you only need to add `extensibility: true` to your cds configuration in `.cdsrc.json` or `package.json`.
+Open your _package.json_ and add the following:
 
 ```json
-"requires": {
-  "multitenancy": true,
-  "extensibility": true
+"cds": {
+    "requires": {
+        "multitenancy": true
+    }
 }
 ```
 
-</div>
+#### Java: Create New Sidecar and Adapt mta.yaml {#create-new-sidecar-and-adapt-mta-yaml}
 
-<div class="impl java">
-
-#### Create New Sidecar and Adapt mta.yaml
-
-To create a sidecar based on `@sap/cds-mtxs`, you can use the following command:
-
-```sh
-cds add multitenancy
-```
-
-It creates a new sidecar folder _mtx/sidecar_ and also modifies other files, including _mta.yaml_.
+`cds add multitenancy` creates a new sidecar folder _mtx/sidecar_ and also modifies other files, including _mta.yaml_.
 Currently, as `cds add multitenancy` is meant to be used with new projects, the best way is to **revert** the changes that have been made to _mta.yaml_ and to make a few manual changes instead.
 
 ##### Remove Global Build Section
@@ -244,17 +219,15 @@ If your project uses the default project layout, all build tasks can be removed 
 
 #### Enable Extensibility
 
-If your project supports extensibility, you need to enable extensibility in your configuration.
+For both Node.js and Java, if your project supports extensibility, you need to enable extensibility in your configuration.
 To do so, you only need to add `extensibility: true` to your cds configuration in `.cdsrc.json` or `package.json`.
 
 ```json
 "requires": {
-    "multitenancy": true,
-    "extensibility": true
-  }
+  "multitenancy": true,
+  "extensibility": true
+}
 ```
-
-</div>
 
 #### Security Adaptations
 
@@ -265,13 +238,12 @@ Make sure to adapt all occurrences in your security configuration (`xs-security.
 Communicate to customer admins and extension developers to add the new scope to their role collection.
 Also adjust the documentation for the SaaS application accordingly if available.
 
-<div class="impl node">
-
-#### Handler Registration
+#### Node.js: Handler Registration {#handler-registration}
 
 A typical handler registration in `server.js` now looks like
 
-```js
+::: code-group
+```js [Node.js]
 cds.on('served', async () => {
   const { 'cds.xt.SaasProvisioningService': provisioning } = cds.services
   const { 'cds.xt.DeploymentService': deployment } = cds.services
@@ -295,6 +267,7 @@ cds.on('served', async () => {
   })
 })
 ```
+:::
 
 Here's what has changed:
 
@@ -312,8 +285,6 @@ parameters:
       getDependencies: ~{mtx-api/mtx-url}/-/cds/saas-provisioning/dependencies
       onSubscription: ~{mtx-api/mtx-url}/-/cds/saas-provisioning/tenant/{tenantId}
 ```
-
-</div>
 
 #### Miscellaneous Configuration
 
