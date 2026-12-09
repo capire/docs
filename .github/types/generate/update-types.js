@@ -1,27 +1,32 @@
 // Generates ignored reference Markdown from the installed, locked source packages.
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { ensureSources } from './install-sources.js'
 
 const exec = promisify(execFile)
 const TYPES = fileURLToPath(new URL('..', import.meta.url))
-const sources = createRequire(new URL('../package.json', import.meta.url))
 const configPath = path.join(TYPES, 'typedoc.json')
+
+export async function readSourcePackages(directory = TYPES) {
+    const { dependencies } = JSON.parse(await fs.readFile(path.join(directory, 'package.json'), 'utf8'))
+    const packages = {}
+    for (const [name, version] of Object.entries(dependencies)) {
+        const packageDir = path.join(directory, 'node_modules', name)
+        let metadata
+        try { metadata = JSON.parse(await fs.readFile(path.join(packageDir, 'package.json'), 'utf8')) } catch {
+            throw new Error(`Type source ${name} is not installed. Run npm run types:install in the external documentation repository.`)
+        }
+        if (metadata.version !== version) throw new Error(`Type source ${name}@${metadata.version} does not match ${version}. Run npm run types:install in the external documentation repository.`)
+        packages[name] = { packageDir, metadata }
+    }
+    return packages
+}
+
 export async function generateTypes() {
     const config = JSON.parse(await fs.readFile(configPath, 'utf8'))
-    // npm's lockfile handles version/integrity checking and extraction. Source
-    // packages are installed separately so their lifecycle scripts stay disabled.
-    const installed = await ensureSources(TYPES)
-    if (installed.stdout) process.stdout.write(installed.stdout)
-    if (installed.stderr) process.stderr.write(installed.stderr)
-
-    const metadataPath = sources.resolve('@cap-js/cds-types/package.json')
-    const packageDir = path.dirname(metadataPath)
-    const metadata = JSON.parse(await fs.readFile(metadataPath, 'utf8'))
+    const { packageDir, metadata } = (await readSourcePackages())['@cap-js/cds-types']
     const declaration = path.resolve(packageDir, metadata.types ?? metadata.typings ?? 'index.d.ts')
     const relative = path.relative(packageDir, declaration)
     if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Typings must stay inside the package')

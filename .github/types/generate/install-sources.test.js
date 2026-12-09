@@ -1,4 +1,4 @@
-// Verifies that source-package installation cannot run lifecycle scripts.
+// Tests safe npm installation and generation's installed-source preconditions.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import fs from 'node:fs/promises'
@@ -6,7 +6,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { ensureSources, installSources } from './install-sources.js'
+import { installSources } from './install-sources.js'
+import { readSourcePackages } from './update-types.js'
 
 const exec = promisify(execFile)
 
@@ -44,25 +45,17 @@ test('locked source installation does not execute package lifecycle scripts', { 
     await assert.rejects(fs.access(marker), { code: 'ENOENT' })
 })
 
-test('builds reuse matching installed sources and never update declared versions', async t => {
+test('generation requires matching installed sources without installing or rewriting manifests', async t => {
     const directory = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'installed-type-sources-'))
     t.after(() => fs.rm(directory, { recursive: true, force: true }))
     await fs.mkdir(path.join(directory, 'node_modules/source'), { recursive: true })
     const declaration = { dependencies: { source: '1.0.0' } }
-    const packages = { 'node_modules/source': { version: '1.0.0', integrity: 'reviewed' } }
     await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify(declaration))
-    await fs.writeFile(path.join(directory, 'package-lock.json'), JSON.stringify({ packages }))
-    await fs.writeFile(path.join(directory, 'node_modules/.package-lock.json'), JSON.stringify({ packages }))
     await fs.writeFile(path.join(directory, 'node_modules/source/package.json'), JSON.stringify({ version: '1.0.0' }))
-    let installations = 0
-    const install = async () => { installations++; return { stdout: '', stderr: '' } }
-    await ensureSources(directory, install)
-    assert.equal(installations, 0)
+    assert.equal((await readSourcePackages(directory)).source.metadata.version, '1.0.0')
     await fs.unlink(path.join(directory, 'node_modules/source/package.json'))
-    await ensureSources(directory, install)
-    assert.equal(installations, 1)
-    declaration.dependencies.source = '2.0.0'
-    await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify(declaration))
-    await assert.rejects(ensureSources(directory, install), /Update the source lockfile/)
-    assert.equal(installations, 1)
+    await assert.rejects(readSourcePackages(directory), /not installed.*types:install/)
+    await fs.writeFile(path.join(directory, 'node_modules/source/package.json'), JSON.stringify({ version: '2.0.0' }))
+    await assert.rejects(readSourcePackages(directory), /does not match.*types:install/)
+    assert.deepEqual(JSON.parse(await fs.readFile(path.join(directory, 'package.json'), 'utf8')), declaration)
 })
