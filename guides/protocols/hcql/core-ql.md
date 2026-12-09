@@ -35,6 +35,7 @@ CDS adds *Associations* and *Compositions*, exposing relationships as navigation
 > - Use `'...'` for strings, or `![...]` for delimited identifiers — `"..."` is rejected!
 > - Use `''` to *escape* apostrophes *within* strings — don't use `\'`.
 > - Don't include comments in query text — they are rejected.
+> - **Avoid column aliases** — they are rarely required and can shadow associations in `group by` or `order by`; omit them rather than inventing names.
 
 ## Flattened Reads (inline)
 
@@ -48,10 +49,10 @@ SELECT from Authors { *,
 ```
 
 - Paths work in projections, `where`, `group by` and `order by`.
-- Results auto-alias paths: `books.title` → `books_title`.
-- **Use dotted paths in queries**, not generated names.
+- Results auto-alias paths: `books.title` → `books_title`; no explicit aliases needed.
+- Use only schema-vended fields and dotted paths in queries – **not** generated names.
 - Flattening *to-many* associations can multiply source rows; prefer _expands_ for these.
-- Avoid aliases shadowing associations used in later `group by`/`order by` clauses.
+- Avoid aliases as they can shadow associations used in `group by`/`order by`.
 - `*` selects all columns; named columns override rather than clash.
 
 
@@ -101,32 +102,46 @@ SELECT from Authors {
     limit 10
   ] {
     genre.name,
-    sum(stock) as total_stock,
-    count(*) as total_count
+    sum(stock),
+    count(*)
   }
 }
-where books.genre.name != 'Drama'
+where exists books [genre.name != 'Drama']
 order by name
 limit 20
 ```
 
+> [!warning]
+> **Avoid aliases** as they can shadow associations in subsequent clauses. For example, adding **`as genre`** to `genre.name` above would shadow the `genre` association used in `group by genre.name`. CAP auto-aliases paths like `genre.name` to `genre_name`. Aggregate functions also get automatic result names: `count(*)` → `count`, `sum(stock)` → `sum`.
+
+
 ## Concise Semi-Joins
 
-Use paths to associations or compositions with `EXISTS`/`NOT EXISTS`:
+Use `EXISTS`/`NOT EXISTS` with paths to associations or compositions and optional infix filters:
 
 ```sql :cql
-SELECT ID, name from Authors where exists books
+SELECT from Authors where exists books
+SELECT from Authors where exists books [genre.name != 'Drama']
 ```
 
-Combine with infix filters:
+Use these predicates instead of subqueries to test whether related records exist.
+
+## Binding Parameters
+
+Use parameters for user-supplied values rather than concatenating query text:
 
 ```sql :cql
-SELECT from Authors {
-  ID, name, books [genre.name != 'Drama'] { title }
-} where exists books [genre.name != 'Drama']
+SELECT ... from Books where title = ?
 ```
 
-The `exists` predicate filters authors by the existence of books matching the given condition.
+| Form    | Meaning                                    |
+| ------- | ------------------------------------------ |
+| `?`     | Positional parameter, in placeholder order |
+| `?n`    | Indexed parameter; indexes start at 1      |
+| `:name` | Named parameter                            |
+
+Bind scalar query values, not fields inside input records. See [HCQL input bindings](../hcql.md#bind-input-values) for HTTP envelopes and dynamic JSON records.
+
 
 ## To-one Queries
 
@@ -154,28 +169,11 @@ DELETE from Books where ID=201
 > [!WARNING]
 > HCQL rejects non-keyed UPDATE/DELETE by default, even for single-row predicates. Trusted integrations can independently enable `UPDATE.many` or `DELETE.many` under <Config>cds.protocols.hcql.allows</Config>; see [query policy](./config.md#default-query-policy).
 
-## Binding Parameters
-
-Use parameters for user-supplied values rather than concatenating query text:
-
-```sql :cql
-SELECT ... from Books where title = ?
-```
-
-| Form    | Meaning                                    |
-| ------- | ------------------------------------------ |
-| `?`     | Positional parameter, in placeholder order |
-| `?n`    | Indexed parameter; indexes start at 1      |
-| `:name` | Named parameter                            |
-
-Bind scalar query values, not fields inside input records. See [HCQL input bindings](../hcql.md#bind-input-values) for HTTP envelopes and dynamic JSON records.
 
 
 ## Deep Inserts / Upserts
 
-`INSERT`/`UPSERT` accept nested record literals `{key:value}`. Deep inserts **write composition trees**.
-
-For a to-many composition `Authors.books`:
+INSERT / UPSERT accept record literals `{key:value}`; *deep* inserts write composition trees, for example with to-many composition `Authors.books`:
 
 ```sql :cql
 INSERT into Authors {
@@ -218,7 +216,7 @@ UPDATE Authors['a1'] with {
 
 ## Flat Writes / Updates
 
-Flat writes fill an association's nested *foreign key elements*, without creating a composition tree. Writing target data is rejected.
+Flat writes can use `{key:value}` records to fill an association's nested *foreign key elements*, without creating a composition tree. Writing target data is rejected.
 
 ```sql :cql
 INSERT into Books {

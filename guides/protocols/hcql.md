@@ -45,6 +45,8 @@ Use discovered names, types, relationships and key order. Reuse metadata until t
 
 ### Choose a Request Form
 
+#### Use REST-style request for simple queries
+
 | Method and path     | Operation                  | Body                           |
 | ------------------- | -------------------------- | ------------------------------ |
 | POST `/Books`       | INSERT one or more records | JSON record, or array of which |
@@ -55,6 +57,8 @@ Use discovered names, types, relationships and key order. Reuse metadata until t
 | DELETE `/Books/201` | DELETE one row             | None                           |
 
 REST instance routes require exactly one key; URL-encode its value. For composite-key data requests, use CQL positional keys in discovered order on the final target.
+
+#### Use CQL for more complex queries
 
 For navigation, aggregation or composite keys, POST a CQL JSON envelope to the **HCQL service root**:
 
@@ -73,6 +77,10 @@ Literal rendering:
 ```sql :cql
 SELECT from Books[201] { ID, title } where stock >= 1
 ```
+
+> [!important]
+> Ensure to read the [Core QL](hcql/core-ql.md) to construct proper CQL queries.
+
 
 ### Bind Input Values
 
