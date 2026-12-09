@@ -846,7 +846,7 @@ While everything just works nicely when mocked in-process and with a shared in-m
 
 ## Integration Logic
 
-This chapter covers common integration use cases and shows how to implement them using the CAP Node.js SDK. The same principles and solution patterns apply to CAP Java. For Java implementation details, see the CAP Java SDK reference documentation.
+This chapter covers common integration use cases and shows how to implement them using the [CAP Node.js SDK](../../node.js/). The same principles and solution patterns apply to CAP Java. For Java implementation details, see the [CAP Java SDK reference documentation](../../java/).
 
 
 ### Connecting to Remote Services
