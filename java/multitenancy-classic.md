@@ -15,9 +15,9 @@ If you start a new multitenancy project, it's highly recommended to make use of 
 
 ## Overview
 
-For a general overview on this topic, see the [Multitenancy guide](../guides/multitenancy/?impl-variant=java).
+For a general overview on this topic, see the [Multitenancy guide](../guides/multitenancy/).
 
-In CAP Java, the Node.js based [*cds-mtx* module](../guides/multitenancy/?impl-variant=java) is reused to handle tenant provisioning. This reuse has the following implications:
+In CAP Java, the Node.js based [*cds-mtx* module](../guides/multitenancy/) is reused to handle tenant provisioning. This reuse has the following implications:
 
 - Java applications need to run and maintain the *cds-mtx* module as a sidecar application (called *MTX sidecar* in this documentation). The following sections describe the setup as a [Multitarget Application](https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/d04fc0e2ad894545aebfd7126384307c.html) using a [Multitarget Application Development Descriptor](https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/c2d31e70a86440a19e47ead0cb349fdb.html) (*mta.yaml*) file. It can be packaged by means of the [MTA Build Tool](https://sap.github.io/cloud-mta-build-tool) and deployed to the SAP BTP by means of the Deploy Service.
 - Multitenant CAP Java applications automatically expose the tenant provisioning API called by the SaaS Provisioning service so that [custom logic during tenant provisioning](#custom-logic) can be written in Java.
@@ -202,7 +202,7 @@ public void afterUnsubscribe(MtUnsubscribeEventContext context) {
 
 ### Deleting Tenant Containers During Tenant Unsubscription
 
-By default, tenant-specific database containers aren't deleted during removal. However, you can register a customer handler change this behavior. For example:
+By default, tenant-specific database containers aren't deleted during removal. However, you can register a custom handler to change this behavior. For example:
 
 ```java
 @Before(event = MtSubscriptionService.EVENT_UNSUBSCRIBE)

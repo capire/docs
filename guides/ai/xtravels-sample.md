@@ -219,16 +219,6 @@ So, we start by turning some of our existing services into agents, using the [`@
 The `TravelAgentService` is our root agent that coordinates travel planning and booking across multiple destinations. It shall interact with the `EventsService` and `HotelsService` as subagents via A2A. In contrast to the latter, it shall keep using the `FlightsService` service via MCP, so we don't turn it into an agent.
 
 
-
-> [!tip]
-> Simply checkout the `aix` branch of the `xtravels` repository to get the complete implementation of the agents:
-> ```shell
-> cd xtravels
-> git checkout aix
-> cd -
-> ```
-
-
 ### Add Custom Markdowns
 
 In order to provide additional instructions and make move to a more deterministic behavior for the `TravelAgent`, we add an [`AGENTS.md`](cap-agents.md#optional-agentsmd) as well as [ `*/SKILL.md`](cap-agents.md#optional-skillmds) files for the individual subtasks.
