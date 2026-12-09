@@ -2,7 +2,6 @@ import DefaultTheme from 'vitepress/theme-without-fonts';
 import { EnhanceAppContext } from 'vitepress';
 import Layout from './Layout.vue';
 import IndexList from './components/IndexList.vue';
-import ImplVariantsHint from './components/implvariants/ImpVariantsHint.vue';
 import StatusBadge from './components/StatusBadge.vue';
 import Alpha from './components/Alpha.vue';
 import Beta from './components/Beta.vue';
@@ -29,7 +28,6 @@ export default {
   enhanceApp(ctx: EnhanceAppContext) {
     ctx.app.component('Config', CfgInspect)
     ctx.app.component('IndexList', IndexList)
-    ctx.app.component('ImplVariantsHint', ImplVariantsHint)
     ctx.app.component('StatusBadge', StatusBadge)
     ctx.app.component('Alpha', Alpha)
     ctx.app.component('Beta', Beta)

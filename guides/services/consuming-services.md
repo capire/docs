@@ -1,7 +1,6 @@
 ---
 description: >
   Learn how to use uniform APIs to consume local or remote services.
-impl-variants: true
 ---
 
 # Consuming Services
@@ -18,8 +17,6 @@ impl-variants: true
 If you want to use data from other services or you want to split your application into multiple microservices, you need a connection between those services. We call them **remote services**. As everything in CAP is a service, remote services are modeled the same way as internal services — using CDS.
 
 [[toc]]
-
-<ImplVariantsHint />
 
 ## Introduction
 
@@ -144,9 +141,7 @@ cds import <input_file> --as cds
 
 This adds the API in CDS format to the _srv/external_ folder and also copies the input file into that folder.
 
-<div class="impl node">
-
-Further, it adds the API as an external service to your _package.json_. You use this declaration later to connect to the remote service [using a destination](#use-destinations-with-nodejs).
+**For Node.js**, it also adds the API as an external service to your _package.json_. You use this declaration later to connect to the remote service [using a destination](#use-destinations-with-nodejs).
 
 ```json
 "cds": {
@@ -158,8 +153,6 @@ Further, it adds the API as an external service to your _package.json_. You use 
     }
 }
 ```
-
-</div>
 
 ::: details Options and flags in _.cdsrc.json_
 Alternatively, you can set the options and flags for `cds import` in your _.cdsrc.json_:
@@ -201,9 +194,7 @@ Not all features of OData, OpenAPI, or AsyncAPI are supported in CAP which may l
 Known limitations are cyclic type references and inheritance.
 :::
 
-<div class="impl java">
-
-You need to configure remote services in Spring Boot's _application.yaml_:
+**For Java**, you need to configure remote services in Spring Boot's _application.yaml_:
 ::: code-group
 ```yaml [srv/src/main/resources/application.yaml]
 spring:
@@ -226,22 +217,16 @@ To work with remote services, add the following dependency to your Maven project
 
 [Learn about all `cds.remote.services` configuration possibilities.](../../java/developing-applications/properties){.learn-more}
 
-</div>
-
 ## Local Mocking
 
 When developing your application, you can mock the remote service.
 
 ### Add Mock Data
 
-As for any other CAP service, you can add mocking data.
-
-The CSV file needs to be added to the _srv/external/data_ folder. {.node}
-
-The CSV file needs to be added to the _db/data_ folder.
+As for any other CAP service, you can add mock data.
 
 ::: code-group
-```csv [API_BUSINESS_PARTNER-A_BusinessPartner.csv]
+```csv [srv/external/data/API_BUSINESS_PARTNER-A_BusinessPartner.csv]
 BusinessPartner,BusinessPartnerFullName,BusinessPartnerIsBlocked
 1004155,Williams Electric Drives,false
 1004161,Smith Batteries Ltd,false
@@ -249,7 +234,7 @@ BusinessPartner,BusinessPartnerFullName,BusinessPartnerIsBlocked
 ```
 :::
 
-For Java, make sure to add the `--with-mocks` option to the `cds deploy` command used to generate the `schema.sql` in `srv/pom.xml`. This ensures that tables for the mocked remote entities are created in the database.{.java}
+For Java, make sure to add the `--with-mocks` option to the `cds deploy` command used to generate the `schema.sql` in `srv/pom.xml`. This ensures that tables for the mocked remote entities are created in the database.
 
 [Find this source in the end-to-end tutorial](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui-java/srv/external/data/API_BUSINESS_PARTNER-A_BusinessPartner.csv){.learn-more}
 
@@ -258,13 +243,17 @@ For Java, make sure to add the `--with-mocks` option to the `cds deploy` command
 
 Start your project with the imported service definition.
 
-<div class="impl node">
-
-```sh
+::: code-group
+```sh [Node.js]
 cds watch
 ```
 
-The service is automatically mocked, as you can see in the log output on server start.
+```sh [Java]
+mvn spring-boot:run
+```
+:::
+
+For Node.js, the service is automatically mocked, as you can see in the log output on server start.
 
 ```log
 ...
@@ -291,16 +280,6 @@ The service is automatically mocked, as you can see in the log output on server 
 ```
 
 [If you want to run with a mock server in the cloud, try the BTP Developer's Guide.](https://github.com/SAP-samples/btp-developer-guide-cap/blob/main/documentation/remote-service/remote-service-mock-cf.md){.learn-more}
-
-</div>
-
-<div class="impl java">
-
-```sh
-mvn spring-boot:run
-```
-
-</div>
 
 ### Mock Associations
 
@@ -801,9 +780,9 @@ Example of a CQN request with an expand:
 }
 ```
 
-[See an example how to handle expands in Node.js.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui/srv/risk-service.js){.node .learn-more}
+[See an example how to handle expands in Node.js.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui/srv/risk-service.js){.learn-more}
 
-[See an example how to handle expands in Java.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui-java/srv/src/main/java/com/sap/cap/riskmanagement/handler/RiskServiceHandler.java){.java .learn-more}
+[See an example how to handle expands in Java.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui-java/srv/src/main/java/com/sap/cap/riskmanagement/handler/RiskServiceHandler.java){.learn-more}
 
 
 Expands across local and remote can cause stability and performance issues. For a list of items, you need to collect all IDs and send it to the database or the remote system. This can become long and may exceed the limits of a URL string in case of OData. Do you really need expands for a list of items?
@@ -859,9 +838,9 @@ If the association's on condition equals the key of the source entity, you can d
 
 Otherwise, you need to select the source item using that `where` block and take the required fields for the associations on condition from that result.
 
-[See an example how to handle navigations in Node.js.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui/srv/risk-service.js){.learn-more .node}
+[See an example how to handle navigations in Node.js.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui/srv/risk-service.js){.learn-more}
 
-[See an example how to handle navigations in Java.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui-java/srv/src/main/java/com/sap/cap/riskmanagement/handler/RiskServiceHandler.java){.learn-more .java}
+[See an example how to handle navigations in Java.](https://github.com/SAP-samples/cloud-cap-risk-management/blob/ext-service-s4hc-suppliers-ui-java/srv/src/main/java/com/sap/cap/riskmanagement/handler/RiskServiceHandler.java){.learn-more}
 
 ### Limitations and Feature Matrix
 #### Required Implementations for Mashups
@@ -1296,7 +1275,7 @@ To enable the token forwarding, set the `forwardAuthToken` option to `true` in y
 }
 ```
 
-#### Forward Authorization Token with Java{.java}
+#### Forward Authorization Token with Java
 
 For Java, you set the authentication type to `TOKEN_FORWARDING` for the destination.
 
@@ -1392,7 +1371,7 @@ The MTA-based deployment is described in [the deployment guide](../deploy/index)
 
 
 ```sh
-cds add xsuaa,destination,connectivity
+cds add xsuaa destination connectivity
 ```
 
 ::: details Learn what this does in the background...
@@ -1435,23 +1414,17 @@ cds add xsuaa,destination,connectivity
     :::
     :::
 
-Build your application:
-
+Now you can build your application and deploy it to Cloud Foundry:
 ```sh
-mbt build -t gen --mtar mta.tar
-```
-
-Now you can deploy it to Cloud Foundry:
-```sh
-cf deploy gen/mta.tar
+cds up
 ```
 
 #### Connectivity Service Credentials on Kyma
 
 The secret of the connectivity service on Kyma needs to be modified for the Cloud SDK to connect to on-premise destinations.
 
-[Support for Connectivity Service Secret in Java](https://github.com/SAP/cloud-sdk/issues/657){.java .learn-more}
-[Support for Connectivity Service Secret in Node.js](https://github.com/SAP/cloud-sdk-js/issues/2024){.node .learn-more}
+[Support for Connectivity Service Secret in Node.js](https://github.com/SAP/cloud-sdk-js/issues/2024){.learn-more}
+[Support for Connectivity Service Secret in Java](https://github.com/SAP/cloud-sdk/issues/657){.learn-more}
 
 ### Destinations and Multitenancy
 
@@ -1471,17 +1444,15 @@ The subscriber needs to create a destination with that name in their subscriber 
 
 #### Destination Resolution
 
-The destination is read from the tenant of the request's JWT (authorization) token. If no JWT token is present, the destination is read from the tenant of the application's XSUAA binding.{.java}
+**For Node.js**, the destination is read from the tenant of the request's JWT (authorization) token. If no JWT token is present *or the destination isn't found*, the destination is read from the tenant of the application's XSUAA binding.
 
-The destination is read from the tenant of the request's JWT (authorization) token. If no JWT token is present *or the destination isn't found*, the destination is read from the tenant of the application's XSUAA binding.{.node}
+**For Java**, the destination is read from the tenant of the request's JWT (authorization) token. If no JWT token is present, the destination is read from the tenant of the application's XSUAA binding.
 
 ::: warning JWT token vs. XSUAA binding
 Using the tenant of the request's JWT token means reading from the **subscriber subaccount** for a multitenant application. The tenant of the application's XSUAA binding points to the destination of the **provider subaccount**, the account where the application is deployed to.
 :::
 
-<div class="impl node">
-
-You can change the destination lookup behavior as follows:
+**For Node.js**, you can change the destination lookup behavior as follows:
 
 ```jsonc
 "cds": {
@@ -1505,11 +1476,7 @@ Setting the [`selectionStrategy`](https://sap.github.io/cloud-sdk/docs/js/featur
 
 Set the destination option `jwt` to `null`, if you don't want to pass the request's JWT to SAP Cloud SDK. Passing the request's JWT to SAP Cloud SDK has implications on, amongst others, the effective defaults for selection strategy and isolation level. In rare cases, these defaults are not suitable, for example when the request to the upstream server does not depend on the current user. Please see [Authentication and JSON Web Token (JWT) Retrieval](https://sap.github.io/cloud-sdk/docs/js/features/connectivity/destinations#authentication-and-json-web-token-jwt-retrieval) for more details.
 
-</div>
-
-<div class="impl java">
-
-For Java use the property `retrievalStrategy` in the destination configuration, to ensure that the destination is always read from your provider subaccount:
+**For Java**, use the property `retrievalStrategy` in the destination configuration, to ensure that the destination is always read from your provider subaccount:
 
 ```yaml
 cds:
@@ -1522,9 +1489,6 @@ cds:
 ```
 
 Read more in the full reference of all [supported retrieval strategy values](https://sap.github.io/cloud-sdk/docs/java/features/connectivity/sdk-connectivity-destination-service#retrieval-strategy-options). Please note that the value must be provided in pascal case, for example: `AlwaysProvider`.
-
-
-</div>
 
 
 ## Add Qualities
@@ -1542,8 +1506,6 @@ Refer to the documentation for the service mesh of your choice for instructions.
 
 <!-- Maybe some recommended ones -->
 To build resilience into your application, there are libraries to help you implement functions, like doing retries, circuit breakers or implementing fallbacks.
-
-<div class="impl java">
 
 You can use the [resilience features](https://sap.github.io/cloud-sdk/docs/java/features/resilience) provided by the SAP Cloud SDK with CAP Java. You need to wrap your remote calls with a call of `ResilienceDecorator.executeSupplier` and a resilience configuration (`ResilienceConfiguration`). Additionally, you can provide a fallback function.
 
@@ -1564,14 +1526,8 @@ context.setResult(ResilienceDecorator.executeSupplier(() ->  {
 
 [See the full example](https://github.com/SAP-samples/cloud-cap-samples-java/blob/main/srv/src/main/java/my/bookshop/handlers/AdminServiceAddressHandler.java){.learn-more}
 
-</div>
-
-<div class="impl node">
-
 <!-- TODO: Which ones?? -->
 There's no resilience library provided out of the box for CAP Node.js. However, you can use packages provided by the Node.js community. Usually, they provide a function to wrap your code that adds the resilience logic.
-
-</div>
 
 #### Resilience in Kyma
 
@@ -1581,8 +1537,8 @@ Kyma clusters run an [Istio](https://istio.io/) service mesh. Istio allows to [c
 
 CAP adds headers for request correlation to its outbound requests that allows logging and tracing across micro services.
 
-[Learn more about request correlation in Node.js.](../../node.js/cds-log#node-observability-correlation){.learn-more .node}
-[Learn more about request correlation in Java.](../../java/operating-applications/observability#correlation-ids){.learn-more .java}
+[Learn more about request correlation in Node.js.](../../node.js/cds-log#node-observability-correlation){.learn-more}
+[Learn more about request correlation in Java.](../../java/operating-applications/observability#correlation-ids){.learn-more}
 
 <div id="aftertracing" />
 
@@ -1669,8 +1625,8 @@ This list specifies the properties for application defined destinations.
 | `queries`                  | Map of URL parameters                     |
 | `forwardAuthToken`         | [Forward auth token](#forward-auth-token) |
 
-[Destination Type in SAP Cloud SDK for JavaScript](https://sap.github.io/cloud-sdk/api/v4/interfaces/sap-cloud-sdk_connectivity.Destination.html){.learn-more .node}
-[HttpDestination Type in SAP Cloud SDK for Java](https://help.sap.com/doc/82a32040212742019ce79dda40f789b9/1.0/en-US/index.html){.learn-more .java}
+[Destination Type in SAP Cloud SDK for JavaScript](https://sap.github.io/cloud-sdk/api/v4/interfaces/sap-cloud-sdk_connectivity.Destination.html){.learn-more}
+[HttpDestination Type in SAP Cloud SDK for Java](https://help.sap.com/doc/82a32040212742019ce79dda40f789b9/1.0/en-US/index.html){.learn-more}
 
 #### Authentication Types
 

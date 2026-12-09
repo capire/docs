@@ -2,14 +2,11 @@
 description: >
   CAP provides several features to ensure data protection that meet industry standards and regulatory requirements.
 uacp: Used as link target from SAP Help Portal at https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/9186ed9ab00842e1a31309ff1be38792.html
-impl-variants: true
 ---
 
 # Product Security Overview
 
 {{ $frontmatter.description }}
-
-<ImplVariantsHint />
 
 [[toc]]
 
@@ -230,23 +227,12 @@ Based on the CDS model and configuration of CDS services, the CAP runtime expose
 
 Based on configured features, the CAP runtime exposes additional callback endpoints for specific platform service:
 
-<div class="impl java">
-
-| Platform service             | URL                         | Authorization                                                                                          |
-|------------------------------|-----------------------------|--------------------------------------------------------------------------------------------------------|
-| Multitenancy (SaaS Registry) | `/mt/v1.0/subscriptions/**` | Technical role `mtcallback`                     |
+| Runtime | Platform service | URL | Authorization |
+|---------|------------------|-----|---------------|
+| Node.js | Multitenancy (SaaS Registry) | none so far for Node.js | |
+| Java | Multitenancy (SaaS Registry) | `/mt/v1.0/subscriptions/**` | Technical role `mtcallback` |
 
 <!-- Add learn more link for mtcallback as soon as available in MTX Guide -->
-
-</div>
-
-<div class="impl node">
-
-| Platform service             | URL                     | Authorization |
-|------------------------------|-------------------------|---------------|
-| Multitenancy (SaaS Registry) | none so far for Node.js |               |
-
-</div>
 
 <div id="auth-callback-endpoints-more" />
 
@@ -303,8 +289,6 @@ CAP guarantees that code for business requests runs on a DB connection opened fo
 Although CAP microservices are stateless, the CAP Java runtime (generic handlers inclusive) needs to cache data in-memory for performance reasons.
 For instance, filters for [instance-based authorization](authorization#instance-based-auth) are constructed only once and are reused in subsequent requests.
 
-<div class="impl java">
-
 To minimize risk of a data breach by exposing transient data at runtime, the CAP Java runtime explicitly refrains from declaring and using static mutable objects in Java heap.
 Instead, request-related data such as the [EventContext](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/EventContext.html) is provided via thread-local storage.
 Likewise, data is stored in tenant-maps that are transitively referenced by the [CdsRuntime](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/CdsRuntime.html) instance.
@@ -313,11 +297,7 @@ Likewise, data is stored in tenant-maps that are transitively referenced by the 
 Make sure that custom code doesn't break tenant data isolation.
 :::
 
-</div>
-
-<div class="impl node">
-
-Request-related data is propagated down the call stack via the continuation-local variable [cds.context](../../node.js/events#cds-context).
+**For Node.js**, request-related data is propagated down the call stack via the continuation-local variable [cds.context](../../node.js/events#cds-context).
 
 ::: warning
 Make sure that custom code doesn't break tenant data isolation or leak data across concurrent requests.
@@ -339,8 +319,6 @@ module.exports = srv => {
 ```
 :::
 
-</div>
-
 ### Limiting Resource Consumption { #limiting-resource-consumption }
 
 Tenant-aware microservices also need to handle resource consumption of tenants, in particular with regards to CPU, memory, and network connections.
@@ -348,19 +326,9 @@ Excessive use of resources requested by a single tenant could cause runtime prob
 
 CAP helps to control resource usage:
 
-<div class="impl java">
-
-- Business request run in isolated Java threads and hence OS thread scheduling ensures fair distribution of CPU shares.
-- By default, tenants have dedicated DB connection pools.
-
-</div>
-
-<div class="impl node">
-
-- Fine granular processing of request (CAP handlers) to avoid disproportionate blocking times of the event loop.
-- Tenants have dedicated DB connection pools.
-
-</div>
+- **For Node.js**, fine granular processing of requests (CAP handlers) avoids disproportionate blocking times of the event loop.
+- **For Java**, business requests run in isolated Java threads and hence OS thread scheduling ensures fair distribution of CPU shares.
+- By default, tenants have dedicated DB connection pools in both runtimes.
 
 ::: tip
 Make sure that custom code doesn't introduce excessive memory or CPU consumption within a single request.
@@ -390,27 +358,21 @@ Attackers can send malicious input data in a regular request to make the server 
 CQL statements are transformed into prepared statements that are executed in SQL databases such as SAP HANA.
 Be aware that injections are still possible even via CQL when the query structure (target entity, columns and so on) is based on user input:
 
-  <div class="impl java">
-
-  ```java
-  String entity = ...; // from user input;
-  String column = ...; // from user input;
-  validate(entity, column); // for example, by comparing with positive list
-  Select.from(entity).columns(b -> b.get(column));
-  ```
-
-  </div>
-
-  <div class="impl node">
-
-  ```js
+  ::: code-group
+  ```js [Node.js]
   const entity = <from user input>
   const column = <from user input>
   validate(entity, column) // for example, by comparing with positive list
   SELECT.from(entity).columns(column)
   ```
 
-  </div>
+  ```java [Java]
+  String entity = ...; // from user input;
+  String column = ...; // from user input;
+  validate(entity, column); // for example, by comparing with positive list
+  Select.from(entity).columns(b -> b.get(column));
+  ```
+  :::
 
   ::: warning
   Be careful with custom code when creating or modifying CQL queries. Additional input validation is needed when the query structure depends on the request's input.
@@ -434,26 +396,17 @@ Apart from that the used web server frameworks such as Spring or Express already
 
 - [CLRF injections](https://owasp.org/www-community/vulnerabilities/CRLF_Injection) or [log injections](https://owasp.org/www-community/attacks/Log_Injection) can occur when untrusted user input is written to log output.
 
-  <div class="impl node">
-
   CAP Node.js offers a CLRF-safe [logging API](../../node.js/cds-log#logging-in-production) that should be used for application logs.
 
-  </div>
-
-  <div class="impl java">
-
   ::: warning
-  Currently, CAP applications need to care for escaping user data that is used as input parameter for application logging.
+  **For Java**, CAP applications need to care for escaping user data that is used as input parameter for application logging.
   It's recommended to make use of an existing Encoder such as OWASP [ESAPI](https://www.javadoc.io/doc/org.owasp.esapi/esapi/2.0.1/org/owasp/esapi/Encoder.html).
   :::
-
-  </div>
 
 - [Deserialization of untrusted data](https://owasp.org/www-community/vulnerabilities/Deserialization_of_untrusted_data) can lead to serious exploits including remote code execution.
 The OData adapter converts JSON payload into an object representation. Here it follows a hardened deserialization process where the deserializer capabilities (for example, no default types in Jackson) are restricted to a minimum.
 A strong input validation based on EDMX model is done as well.
 Moreover, deserialization errors terminate the request and are tracked in the application log.
-
 
 #### General Recommendations Against Injections { #general-injection-attacks }
 <!-- #SEC-100 -->
@@ -525,9 +478,7 @@ See section [Maximum Request Body Size](../../node.js/cds-server#maximum-request
 Moreover, CAP adapters automatically introduce query results pagination in order to limit memory peaks (customize with [`@cds.query.limit`](../services/served-ootb#annotation-cds-query-limit)).
 The total number of request of OData batches can be limited by application configuration.
 
-<div class="impl java">
-
-To limit the _amount of queries_ per OData `$batch`, use <Config java>cds.odataV4.batch.maxRequests</Config> or. <Config java>cds.odataV2.batch.maxRequests</Config>
+**For Java**, to limit the _amount of queries_ per OData `$batch`, use <Config java>cds.odataV4.batch.maxRequests</Config> or <Config java>cds.odataV2.batch.maxRequests</Config>.
 
 To prevent clients from _requesting too much data_, you can define restrictions on `$expands` for your entities:
 
@@ -558,16 +509,10 @@ To restrict clients to filter (or not to filter) the data, you can define restri
 - Indicate that certain properties are non-filterable:
   - `@Capabilities.FilterRestrictions.NonFilterableProperties: [...]`
 
-</div>
-
-<div class="impl node">
-
 ::: warning
-❗ CAP applications have to limit the amount of `$expands` per request in a custom handler.
+❗ **For Node.js**, CAP applications have to limit the amount of `$expands` per request in a custom handler.
 Also, the maximum amount of requests per `$batch` request need to be configured with <Config>cds.odata.batch_limit = \<max_requests\></Config>
 :::
-
-</div>
 
 ::: tip
 Design your CDS services exposed to web adapters on need-to-know basis. Be especially careful when exposing associations.
@@ -585,7 +530,6 @@ Avoid synchronous requests to remote systems during a transaction.
 
 [See why CPU time is fairly distributed among business requests](#limiting-resource-consumption){.learn-more}
 
-
 #### Database
 
 As already outlined, database connections are a expensive resource.
@@ -593,24 +537,16 @@ To limit overall usage, by default, the CAP runtime creates connection pools per
 Similarly, the DB driver settings such as SQL query timeout and buffer size have reasonable values.
 
 ::: tip
-<div class="impl java">
+**For Java**, if the default setting doesn't fit, [connection pool properties](../../java/multitenancy#db-connection-pooling) and [driver settings](../../java/cqn-services/persistence-services#datasource-configuration) can be customized, respectively.
 
-In case the default setting doesn't fit, <a href="../../java/multitenancy#db-connection-pooling">connection pool properties</a> and <a href="../../java/cqn-services/persistence-services#datasource-configuration">driver settings</a> can be customized, respectively.
-
-</div>
-
-<div class="impl node">
-
-In case the default setting doesn't fit, <a href="../../node.js/databases#pool">connection pool properties</a> and driver settings can be customized, respectively.
+**For Node.js**, if the default setting doesn't fit, [connection pool properties](../../node.js/databases#pool) and driver settings can be customized, respectively.
 <!-- todo add link in fragment -->
 
-</div>
 :::
 
 ::: warning
 ❗ Applications need to establish an adequate [Workload Management](https://help.sap.com/docs/HANA_CLOUD_DATABASE/f9c5015e72e04fffa14d7d4f7267d897/30f2e9cb92aa4f358dda4ac58e062d83.html) that controls DB resource usage.
 :::
-
 
 #### Supplementary Measures
 
@@ -720,11 +656,9 @@ CAP runtime differentiates several types of error situations during request proc
 
 In general, **exceptions immediately stop the execution of the current request**.
 
-In Java, the thrown [ServiceException](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/EventContext.html) is automatically scoped to the current request by means of thread isolation.
-{ .java }
+In **Java**, the thrown [ServiceException](https://www.javadoc.io/doc/com.sap.cds/cds-services-api/latest/com/sap/cds/services/EventContext.html) is automatically scoped to the current request by means of thread isolation.
 
-CAP Node.js adds an exception wrapper to ensure that only the failing request is affected by the exception.
-{ .node }
+**CAP Node.js** adds an exception wrapper to ensure that only the failing request is affected by the exception.
 
 Customers can react in dedicated exception handlers if necessary.
 
