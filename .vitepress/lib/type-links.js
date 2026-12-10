@@ -4,11 +4,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Parser } from 'htmlparser2'
 
-const DIRECTORY = fileURLToPath(new URL('../../nodejs/types/', import.meta.url))
+const DIRECTORY = fileURLToPath(new URL('../../node.js/types/', import.meta.url))
 
 export function typePagesAvailable(base, distDirectory, exists = existsSync) {
     if (base && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname)) return true
-    return exists(path.join(distDirectory, 'nodejs/types/index.html'))
+    return exists(path.join(distDirectory, 'node.js/types/index.html'))
 }
 
 export function typeLinkCheck(md, { typeDirectory = DIRECTORY, base = '/', siteURL = 'https://reference.invalid' } = {}) {
@@ -38,17 +38,17 @@ export function typeLinkCheck(md, { typeDirectory = DIRECTORY, base = '/', siteU
             }
             let pathname
             try { pathname = decodeURIComponent(url.pathname) } catch {
-                if (component || /^\/(?:nodejs\/types|types\/out)(?:\/|$)/.test(stripBase(url.pathname))) fail(href, 'invalid type-reference URL')
+                if (component || /^\/(?:node\.js\/types|types\/out)(?:\/|$)/.test(stripBase(url.pathname))) fail(href, 'invalid type-reference URL')
                 continue
             }
             const based = pathname.startsWith(basePath)
             pathname = stripBase(pathname)
-            if (!pathname.startsWith('/nodejs/types/') && pathname !== '/nodejs/types') {
+            if (!pathname.startsWith('/node.js/types/') && pathname !== '/node.js/types') {
                 if (component || pathname.startsWith('/types/out/')) fail(href, 'invalid type-reference URL')
                 continue
             }
             if (!component && basePath !== '/' && !based) fail(href, 'type-reference URL is missing the configured base path')
-            const name = pathname.slice('/nodejs/types'.length).replace(/^\//, '').replace(/\.html$/, '') || 'index'
+            const name = pathname.slice('/node.js/types'.length).replace(/^\//, '').replace(/\.html$/, '') || 'index'
             if (name.includes('/') || name.includes('\\') || name.endsWith('.md')) fail(href, 'invalid type-reference URL')
             if (!files.has(name)) {
                 let source

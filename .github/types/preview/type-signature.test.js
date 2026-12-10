@@ -57,9 +57,9 @@ test('token styles reject arbitrary CSS and executable values', () => {
 })
 
 test('preview lookup only selects files in the generated reference', () => {
-    assert.equal(typeReferenceFilename('/nodejs/types/Variable.serve'), 'Variable.serve.md')
-    assert.equal(typeReferenceFilename('/nodejs/types/Variable.serve.html#parameters'), 'Variable.serve.md')
-    for (const href of ['https://untrusted.example/file', '/nodejs/types/../secret', '/nodejs/types/%2fsecret', '/nodejs/types/%zz']) {
+    assert.equal(typeReferenceFilename('/node.js/types/Variable.serve'), 'Variable.serve.md')
+    assert.equal(typeReferenceFilename('/node.js/types/Variable.serve.html#parameters'), 'Variable.serve.md')
+    for (const href of ['https://untrusted.example/file', '/node.js/types/../secret', '/node.js/types/%2fsecret', '/node.js/types/%zz']) {
         assert.equal(typeReferenceFilename(href), null)
     }
 })
@@ -73,7 +73,7 @@ test('preview text is escaped, not interpreted as Vue or HTML', async () => {
 })
 
 test('interactive icons are not copied into the inline table of contents', () => {
-    const md = { renderer: { rules: { toc_body: () => '<a href="#serve">serve <TypeScriptReference href="/nodejs/types/serve" /></a>' } } }
+    const md = { renderer: { rules: { toc_body: () => '<a href="#serve">serve <TypeScriptReference href="/node.js/types/serve" /></a>' } } }
     install(md)
     assert.equal(md.renderer.rules.toc_body(), '<a href="#serve">serve </a>')
 })

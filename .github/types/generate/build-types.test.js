@@ -40,20 +40,20 @@ import { install } from ${JSON.stringify(renderer)};
 import fs from 'node:fs/promises';
 const config = {
   themeConfig: { editLink: { pattern: 'https://example.org/edit/:path' } },
-  markdown: { config: md => { md.renderer.rules.em_open = () => '<em data-configured="true">'; install(md, { typeDirectory: ${JSON.stringify(path.join(root, 'nodejs/types'))} }) } }
+  markdown: { config: md => { md.renderer.rules.em_open = () => '<em data-configured="true">'; install(md, { typeDirectory: ${JSON.stringify(path.join(root, 'node.js/types'))} }) } }
 };
 await prepareTypeReferences({
   generate: async () => {
-    await fs.mkdir(${JSON.stringify(path.join(root, 'nodejs/types'))}, { recursive: true });
-    await fs.writeFile(${JSON.stringify(path.join(root, 'nodejs/types/Generated.md'))}, '# Generated reference');
-    await fs.writeFile(${JSON.stringify(path.join(root, 'nodejs/types/index.md'))}, '# API');
+    await fs.mkdir(${JSON.stringify(path.join(root, 'node.js/types'))}, { recursive: true });
+    await fs.writeFile(${JSON.stringify(path.join(root, 'node.js/types/Generated.md'))}, '# Generated reference');
+    await fs.writeFile(${JSON.stringify(path.join(root, 'node.js/types/index.md'))}, '# API');
   }
 });
 export default config;
 `)
-    await fs.writeFile(path.join(root, 'index.md'), '# Guide\n\n[Types](/nodejs/types/Generated)\n\n*Configured renderer*\n')
+    await fs.writeFile(path.join(root, 'index.md'), '# Guide\n\n[Types](/node.js/types/Generated)\n\n*Configured renderer*\n')
     await build(root)
-    const generated = await fs.readFile(path.join(root, '.vitepress/dist/nodejs/types/Generated.html'), 'utf8')
+    const generated = await fs.readFile(path.join(root, '.vitepress/dist/node.js/types/Generated.html'), 'utf8')
     const guide = await fs.readFile(path.join(root, '.vitepress/dist/index.html'), 'utf8')
     assert(generated.includes('Generated reference'))
     assert(!generated.includes('https://example.org/edit/'))
@@ -66,12 +66,12 @@ test('dev compiles and partial builds render the TS component with no generated 
     const helper = fileURLToPath(new URL('build-types.js', import.meta.url))
     const renderer = fileURLToPath(new URL('../../../.vitepress/lib/md-api-reference.js', import.meta.url))
     const component = fileURLToPath(new URL('../../../.vitepress/theme/components/TypeScriptReference.vue', import.meta.url))
-    const missing = `/nodejs/types/DefinitelyMissing-${path.basename(root)}`
+    const missing = `/node.js/types/DefinitelyMissing-${path.basename(root)}`
     await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `
 import { prepareTypeReferences } from ${JSON.stringify(helper)};
 import { install } from ${JSON.stringify(renderer)};
 await prepareTypeReferences({ generate: async () => {} });
-export default { markdown: { config: md => install(md, { typeDirectory: ${JSON.stringify(path.join(root, 'nodejs/types'))} }) } };
+export default { markdown: { config: md => install(md, { typeDirectory: ${JSON.stringify(path.join(root, 'node.js/types'))} }) } };
 `)
     await fs.writeFile(path.join(root, 'index.md'), `<script setup>\nimport TypeScriptReference from ${JSON.stringify(component)};\n</script>\n\n# Guide\n\n<TypeScriptReference href="${missing}" />\n`)
     process.env.NODE_ENV = 'development'
@@ -84,5 +84,5 @@ export default { markdown: { config: md => install(md, { typeDirectory: ${JSON.s
     const html = await fs.readFile(path.join(root, '.vitepress/dist/index.html'), 'utf8')
     assert(html.includes('aria-disabled="true"'))
     assert(!html.includes(`href="${missing}"`))
-    await assert.rejects(fs.access(path.join(root, 'nodejs/types')))
+    await assert.rejects(fs.access(path.join(root, 'node.js/types')))
 })

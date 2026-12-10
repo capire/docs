@@ -30,10 +30,10 @@ import { escapeDismiss } from '../../lib/escape-dismiss.js'
 const props = defineProps<{ href: string }>()
 // Lazy raw imports work in both dev and static builds. Markdown is loaded as a
 // string and displayed as escaped text, never compiled or inserted as HTML.
-const documents = import.meta.glob('../../../nodejs/types/*.md', { query: '?raw', import: 'default' })
+const documents = import.meta.glob('../../../node.js/types/*.md', { query: '?raw', import: 'default' })
 const available = computed(() => {
   const name = typeReferenceFilename(props.href)
-  return !!(name && documents[`../../../nodejs/types/${name}`])
+  return !!(name && documents[`../../../node.js/types/${name}`])
 })
 const icon = ref<HTMLElement>()
 const tooltip = ref<HTMLElement>()
@@ -70,7 +70,7 @@ async function open() {
   const requestedHref = props.href
   try {
     const name = typeReferenceFilename(requestedHref)
-    const load = name ? documents[`../../../nodejs/types/${name}`] : undefined
+    const load = name ? documents[`../../../node.js/types/${name}`] : undefined
     if (!load) {
       signature.value = 'Type references are generated during the documentation build.'
       return

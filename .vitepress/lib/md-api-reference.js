@@ -7,14 +7,14 @@ import { typeLinkCheck } from './type-links.js'
 export function install(md, options) {
     const checkLinks = typeLinkCheck(md, options)
     const asynchronous = new WeakSet()
-    const isReference = env => /(?:^|\/)nodejs\/types\//.test(
+    const isReference = env => /(?:^|\/)node\.js\/types\//.test(
         (env?.relativePath || env?.path || env?.realPath || '').replaceAll('\\', '/'))
     function metadata(env) {
         if (!env) return
         if (isReference(env)) (env.frontmatter ??= {}).editLink = false
         if (process.env.NODE_ENV !== 'production' && Array.isArray(env.links)) {
             const keep = env.links.map((url, index) => ({ url, index }))
-                .filter(({ url }) => !/(?:^|\/)nodejs\/types(?:\/|$)/.test(url))
+                .filter(({ url }) => !/(?:^|\/)node\.js\/types(?:\/|$)/.test(url))
             env.links = keep.map(({ url }) => url)
             if (env.linkLines) env.linkLines = keep.map(({ index }) => env.linkLines[index])
         }

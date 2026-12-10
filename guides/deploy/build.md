@@ -91,7 +91,7 @@ th { min-width: 160px; }
 Additional types may be supported by build plugin contributions.
 
 
-## Build Task Properties <TypeScriptReference class="ignore-header" href="/nodejs/types/@sap.cds-dk.lib.build.TypeAlias.Task" /> {#build-task-properties}
+## Build Task Properties <TypeScriptReference class="ignore-header" href="/node.js/types/@sap.cds-dk.lib.build.TypeAlias.Task" /> {#build-task-properties}
 
 
 Build tasks can be customized using the following properties:

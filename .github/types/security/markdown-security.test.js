@@ -17,7 +17,7 @@ async function convert(directory, source) {
     const tsconfig = path.join(directory, 'tsconfig.json')
     await fs.writeFile(tsconfig, JSON.stringify({ files: [path.basename(source)], compilerOptions: { skipLibCheck: true } }))
     const root = path.join(directory, 'docs')
-    const docs = path.join(root, 'nodejs/types')
+    const docs = path.join(root, 'node.js/types')
     const configPath = new URL('../typedoc.json', import.meta.url)
     const config = JSON.parse(await fs.readFile(configPath, 'utf8'))
     const plugin = config.plugin.map(name => name.startsWith('.') ? fileURLToPath(new URL(name, configPath)) : name)
@@ -35,9 +35,9 @@ test('the inert renderer also covers search and embedded paths, but leaves guide
     const md = { renderer: { render: () => html } }
     install(md)
     for (const env of [
-        { path: '/nodejs/types/model.md' },
-        { relativePath: '@external/nodejs/types/model.md' },
-        { relativePath: 'nodejs\\types\\model.md' },
+        { path: '/node.js/types/model.md' },
+        { relativePath: '@external/node.js/types/model.md' },
+        { relativePath: 'node.js\\types\\model.md' },
     ]) {
         const safe = md.renderer.render([], {}, env)
         assert(safe.startsWith('<div v-pre>'))
@@ -50,7 +50,7 @@ test('the inert renderer also covers search and embedded paths, but leaves guide
 test('rendered highlighting colors survive, but arbitrary CSS does not', () => {
     const md = { renderer: { render: () => '<pre style="--shiki-light:#fff;--shiki-dark-bg:#24292e"><span style="--shiki-light:#c62739;--shiki-dark:#F97583;font-weight:bold;background-image:url(https://untrusted.example/);position:fixed;color:expression(untrustedCode())">const</span></pre>' } }
     install(md)
-    const html = md.renderer.render([], {}, { relativePath: 'nodejs/types/model.md' })
+    const html = md.renderer.render([], {}, { relativePath: 'node.js/types/model.md' })
     assert(html.includes('--shiki-light:#c62739'))
     assert(html.includes('--shiki-dark:#F97583'))
     assert(!html.includes('background-image'))
@@ -64,7 +64,7 @@ test('raw source HTML cannot supply highlighting style attributes', () => {
     install(md)
     const html = md.renderer.render([
         { type: 'html_block', content: '<span style="--shiki-light:#fff;position:fixed">source HTML</span>' },
-    ], {}, { relativePath: 'nodejs/types/model.md' })
+    ], {}, { relativePath: 'node.js/types/model.md' })
     assert(!html.includes('style='))
 })
 
@@ -72,7 +72,7 @@ test('reference fences cannot activate live code or type-checking metadata', () 
     const md = { renderer: { render: tokens => tokens[0].info } }
     install(md)
     const token = { type: 'fence', info: 'ts twoslash live model=PrivateModel', attrs: [['v-html', 'untrustedCode()']] }
-    md.renderer.render([token], {}, { relativePath: 'nodejs/types/model.md' })
+    md.renderer.render([token], {}, { relativePath: 'node.js/types/model.md' })
     assert.equal(token.info, 'ts notwoslash')
     assert.equal(token.attrs, null)
 })
@@ -82,7 +82,7 @@ test('reference includes and snippets are refused before preprocessing', async (
     const md = { renderAsync: async () => { processed = true; return '' }, renderer: { render: () => '' } }
     install(md)
     for (const source of ['<!-- @include: ../../secret.txt -->', '<<< ../../secret.txt', '> <<< ../../secret.txt']) {
-        await assert.rejects(md.renderAsync(source, { path: '/nodejs/types/model.md' }), /includes and snippets are disabled/)
+        await assert.rejects(md.renderAsync(source, { path: '/node.js/types/model.md' }), /includes and snippets are disabled/)
     }
     assert.equal(processed, false)
 })
@@ -97,7 +97,7 @@ test('async highlighting finishes before final sanitization', async () => {
         renderer: { render: () => '<pre><!--highlight-placeholder--><code>const</code></pre>' },
     }
     install(md)
-    const html = await md.renderAsync('', { relativePath: 'nodejs/types/model.md' })
+    const html = await md.renderAsync('', { relativePath: 'node.js/types/model.md' })
     assert(html.startsWith('<div v-pre>'))
     assert(html.includes('--shiki-light:#c62739'))
     assert(!html.includes('<script>'))
@@ -110,16 +110,16 @@ test('shared renderer disables generated edit links and only defers type links i
     const md = { renderer: { render: () => '<p>Guide</p>' } }
     install(md)
     process.env.NODE_ENV = 'development'
-    const guide = { relativePath: 'guide.md', links: ['/nodejs/types/Missing', '/guides/Missing'], linkLines: [2, 4], frontmatter: {} }
+    const guide = { relativePath: 'guide.md', links: ['/node.js/types/Missing', '/guides/Missing'], linkLines: [2, 4], frontmatter: {} }
     md.renderer.render([], {}, guide)
     assert.deepEqual(guide.links, ['/guides/Missing'])
     assert.deepEqual(guide.linkLines, [4])
     assert.equal(guide.frontmatter.editLink, undefined)
     process.env.NODE_ENV = 'production'
-    const production = { relativePath: 'guide.md', links: ['/nodejs/types/Missing'], linkLines: [2] }
+    const production = { relativePath: 'guide.md', links: ['/node.js/types/Missing'], linkLines: [2] }
     md.renderer.render([], {}, production)
-    assert.deepEqual(production.links, ['/nodejs/types/Missing'])
-    const generated = { relativePath: '@external/nodejs/types/Generated.md', frontmatter: { title: 'API' } }
+    assert.deepEqual(production.links, ['/node.js/types/Missing'])
+    const generated = { relativePath: '@external/node.js/types/Generated.md', frontmatter: { title: 'API' } }
     md.renderer.render([], {}, generated)
     assert.equal(generated.frontmatter.editLink, false)
     assert.equal(generated.frontmatter.title, 'API')
@@ -176,7 +176,7 @@ writeFileSync(${JSON.stringify(sentinel)}, 'raw script executed');
     await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `import { sharedConfig as shared } from ${JSON.stringify(sharedConfig)}; export default { markdown: shared.markdown }`)
     await build(root, { outDir: path.join(directory, 'site') })
     await assert.rejects(fs.access(sentinel), { code: 'ENOENT' })
-    const htmlDirectory = path.join(directory, 'site/nodejs/types')
+    const htmlDirectory = path.join(directory, 'site/node.js/types')
     const htmlFiles = (await fs.readdir(htmlDirectory)).filter(file => file.endsWith('.html'))
     assert(htmlFiles.some(file => file.includes('Fixture')))
     for (const file of htmlFiles) {
@@ -231,7 +231,7 @@ for (const [label, comment] of [
             assert.match(error.stderr, /Disallowed documentation directive|Copying documentation assets is disabled/)
             return true
         })
-        await assert.rejects(fs.access(path.join(directory, 'docs/nodejs/types/index.md')), { code: 'ENOENT' })
+        await assert.rejects(fs.access(path.join(directory, 'docs/node.js/types/index.md')), { code: 'ENOENT' })
     })
 }
 

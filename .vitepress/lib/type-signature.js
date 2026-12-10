@@ -27,7 +27,7 @@ export function signatureFromMarkdown(markdown, anchor) {
 
 export function typeReferenceFilename(href) {
     const url = href.split(/[?#]/)[0]
-    const prefix = '/nodejs/types/'
+    const prefix = '/node.js/types/'
     if (!url.startsWith(prefix)) return null
     let name
     try { name = decodeURIComponent(url.slice(prefix.length)) } catch { return null }

@@ -83,7 +83,7 @@ const sourceFolders = readdirSync(repoRoot, { withFileTypes: true })
 // so we know when to add trailing slash for correct relative URL resolution.
 const distDir = '.vitepress/dist'
 if (!typePagesAvailable(base, distDir)) {
-    urlExcludes.push(/\/nodejs\/types(?:\/|$)/)
+    urlExcludes.push(/\/node\.js\/types(?:\/|$)/)
     console.log('Type-reference links are deferred until the documentation build has generated their pages.')
 }
 const dirPages = new Set()
