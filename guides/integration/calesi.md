@@ -806,7 +806,7 @@ Learn more about mocking and inner loop development in the [*Inner Loop Developm
 
 
 
-#### Running Services in Separate Processes
+#### Running Services in Separate Processes {#integration-logic-required}
 
 The shared in-memory database of in-process mocking eliminates cross-service boundaries artificially. Isolating services into separate processes via `cds mock` restores those boundaries and reveals the integration logic yet to be implemented.
 
