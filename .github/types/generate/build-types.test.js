@@ -6,7 +6,16 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, createServer } from 'vitepress'
+import { Parser } from 'htmlparser2'
 import { isTypeBuild, prepareTypeReferences } from './build-types.js'
+
+function editLinks(html) {
+    const hrefs = []
+    new Parser({ onopentag(name, attrs) {
+        if (name === 'a' && attrs.class?.split(/\s+/).includes('edit-link-button')) hrefs.push(attrs.href)
+    } }).end(html)
+    return hrefs
+}
 
 test('production preparation generates, while dev and preview do not', async () => {
     const calls = []
@@ -56,9 +65,9 @@ export default config;
     const generated = await fs.readFile(path.join(root, '.vitepress/dist/node.js/types/Generated.html'), 'utf8')
     const guide = await fs.readFile(path.join(root, '.vitepress/dist/index.html'), 'utf8')
     assert(generated.includes('Generated reference'))
-    assert(!generated.includes('https://example.org/edit/'))
+    assert.deepEqual(editLinks(generated), [])
     assert(guide.includes('data-configured="true"'))
-    assert(guide.includes('https://example.org/edit/index.md'))
+    assert.deepEqual(editLinks(guide), ['https://example.org/edit/index.md'])
 })
 
 test('dev compiles and partial builds render the TS component with no generated targets', async t => {
