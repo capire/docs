@@ -806,40 +806,39 @@ Learn more about mocking and inner loop development in the [*Inner Loop Developm
 
 
 
-#### Integration Logic Required
+#### Running Services in Separate Processes
 
-While everything just works nicely when mocked in-process and with a shared in-memory database, let's move closer to the target setup and use `cds mock` to run the services to be integrated in separate processes.
+The shared in-memory database of in-process mocking eliminates cross-service boundaries artificially. Isolating services into separate processes via `cds mock` restores those boundaries and reveals the integration logic yet to be implemented.
 
-1. First run these commands **in two separate terminals**:
+Run each of the following commands in its own terminal:
 
-    ```shell :line-numbers=1
-    cds mock apis/capire/xflights.cds
-    ```
-    ```shell  :line-numbers=2
-    cds mock apis/capire/s4.cds
-    ```
+```shell :line-numbers=1
+cds mock apis/capire/xflights.cds
+```
+```shell :line-numbers=2
+cds mock apis/capire/s4.cds
+```
+```shell :line-numbers=3
+cds watch
+```
+```zsh
+[cds] - connect to sap.capire.s4.business-partner > odata {
+  url: 'http://localhost:54476/odata/v4/s4-business-partner'
+}
+[cds] - connect to sap.capire.flights.FlightsService > hcql {
+  url: 'http://localhost:54475/hcql/data'
+}
+```
 
-2. Start the xtravels server as usual **in a third terminal**, and note that it now _connects_ to the other services instead of mocking them:
+Note that the server now *connects* to the external services rather than mocking them in-process.
 
-    ```shell :line-numbers=3
-    cds watch
-    ```
-    ```zsh
-    [cds] - connect to sap.capire.s4.business-partner > odata {
-      url: 'http://localhost:54476/odata/v4/s4-business-partner'
-    }
-    ```
-    ```zsh
-    [cds] - connect to sap.capire.flights.FlightsService > hcql {
-      url: 'http://localhost:54475/hcql/data'
-    }
-    ```
-
-2. Open the Fiori UI in the browser again -> data from the S/4 service is missing now, as we have not yet implemented the required custom code for the actual data integration, the same applies to the flight data from _xflights_:
+Open the Fiori UI in the browser — customer and flight data are absent, as the integration handlers have not yet been implemented:
 
 ![XTravels Fiori list view showing a table of travel requests, with the Customer column empty.](assets/xtravels-list-.png)
 
 ![XTravels Fiori details view showing a travel requests, with the flights data missing](assets/xtravels-bookings-.png)
+
+The next section covers how to implement the handlers that restore this data flow.
 
 
 
