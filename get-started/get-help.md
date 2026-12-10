@@ -471,8 +471,8 @@ On trial, your SAP HANA Cloud instance will be automatically stopped overnight, 
 
 |              | Explanation                                                                                                                                                                                                                                                                                                                                         |
 |--------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| _Root Cause_ | An error like `Version incompatibility for the ... build plugin: "2.0.x" (installed) is incompatible with "2.0.y" (requested)` indicates that your project demands a higher version of SAP HANA than what is available in your org/space on SAP BTP, Cloud Foundry environment. The error might not occur on other landscapes for the same project. |
-| _Solution_   | Lower the version in file `db/src/.hdiconfig` to the one given in the error message. If you're the owner of the SAP HANA installation, ask for an upgrade of the SAP HANA instance.                                                                                                                                                                 |
+| _Root Cause_ | An error like _"Version incompatibility for the ... build plugin: "2.0.x" (installed) is incompatible with "2.0.y" (requested)"_ indicates that your project demands a higher version of SAP HANA than what is available in your org/space on SAP BTP, Cloud Foundry environment. The error might not occur on other landscapes for the same project. |
+| _Solution_   | Lower the version in file `db/src/.hdiconfig` to the one given in the error message. If you're the owner of the SAP HANA installation, ask for an upgrade of the SAP HANA instance. |
 
 #### Deployment fails - _unable to get local issuer certificate_ {#root-cert-change}
 + _Could not connect to any host... - unable to get local issuer certificate_
@@ -803,6 +803,22 @@ mbt build -t gen --mtar mta.tar -e less.mtaext
 
 
 ## Cloud Foundry
+
+### Why are my shutdown handlers not called? { #shutdown-handlers }
+
+When using `npm start`, an [npm issue](https://github.com/npm/cli/issues/6684) may prevent `SIGTERM` from reaching Node.js, so [`cds.on('shutdown', ...)`](../node.js/cds-server#shutdown) handlers do not run.
+
+For Cloud Foundry, set the start script in _package.json_:
+
+```json
+{
+  "scripts": {
+    "start": "exec cds-serve"
+  }
+}
+```
+
+`exec` replaces the intermediate shell with the CAP process. Use it only for Unix start scripts, as default Windows npm scripts do not support `exec`.
 
 ### How do I get logs from my application in Cloud Foundry? { #cflogs-recent}
 
