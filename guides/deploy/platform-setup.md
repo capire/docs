@@ -4,7 +4,7 @@ description: >
 status: released
 ---
 
-# SAP BTP Setup
+# Platform Setup
 
 {{ $frontmatter.description }}
 

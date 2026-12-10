@@ -51,7 +51,7 @@ In addition, you need to prepare the following:
 #### 1. SAP BTP with SAP HANA Cloud Database Up and Running {#btp-and-hana}
 
 - Access to [SAP BTP, for example a trial](https://developers.sap.com/tutorials/hcp-create-trial-account.html)
-- An [SAP HANA Cloud database running](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-administration-guide/create-sap-hana-database-instance-using-sap-hana-cloud-central) in your subaccount <!--, mapped to your space -->
+- An [SAP HANA Cloud database running](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-administration-guide/create-sap-hana-database-instance-using-sap-hana-cloud-central) in your subaccount and [mapped to the target Cloud Foundry organization and space](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-administration-guide/map-sap-hana-database-to-another-environment-context)
 - Entitlement for [`hdi-shared` service plan](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-getting-started-guide/set-up-schema-or-hdi-container-cloud-foundry) for your subaccount
 - A [Cloud Foundry space](https://help.sap.com/docs/btp/sap-business-technology-platform/create-spaces?version=Cloud)
 <!-- - A Cloud Foundry quota plan assigned to your space -->
@@ -77,27 +77,36 @@ npm i @sap/cds        #> if necessary
 
 #### 3. Cloud MTA Build Tool {#mbt}
 
-- Run `mbt` in a terminal to check whether you've installed it.
-- If not, install it according to the [MTA Build Tool's documentation](https://sap.github.io/cloud-mta-build-tool/download).
-- For macOS/Linux machines, it's best to install using `npm`:
+Run `mbt` in a terminal to check whether you've installed it, otherwise install it as follows:
 
-  ```sh
-  npm i -g mbt
-  ```
+```sh
+npm i -g mbt
+```
 
-- For Windows, [please also install `GNU Make`](https://sap.github.io/cloud-mta-build-tool/makefile/).
+> On Windows, [`GNU Make` is required in addition](https://sap.github.io/cloud-mta-build-tool/makefile/). Open a new terminal after installation to use it.
 
 #### 4. Cloud Foundry CLI w/ MTA Plugins {#cf-cli}
 
-- Run `cf -v` in a terminal to check whether you've installed version **8** or higher.
-- If not, install or update it according to the [Cloud Foundry CLI documentation](https://github.com/cloudfoundry/cli#downloads).
-- In addition, ensure to have the [MTA plugin for the Cloud Foundry CLI](https://github.com/cloudfoundry-incubator/multiapps-cli-plugin/tree/master/README.md) installed.
+Run `cf -v` in a terminal to check whether you've installed version **8** or higher. If not, install or update it as follows:
 
-   ```sh
-   cf add-plugin-repo CF-Community https://plugins.cloudfoundry.org
-   cf install-plugin -f multiapps
-   cf install-plugin -f html5-plugin
-   ```
+::: code-group
+```sh [macOS/Linux]
+brew install cloudfoundry/tap/cf-cli@8
+```
+```PowerShell [Windows]
+winget install --silent --exact --id CloudFoundry.CLI.v8
+```
+:::
+
+[See the Cloud Foundry CLI documentation for details](https://github.com/cloudfoundry/cli#downloads){.learn-more}
+
+In addition, ensure to have the [MTA plugin for the Cloud Foundry CLI](https://github.com/cloudfoundry-incubator/multiapps-cli-plugin/tree/master/README.md) installed:
+
+```sh
+cf add-plugin-repo CF-Community https://plugins.cloudfoundry.org
+cf install-plugin -f multiapps
+cf install-plugin -f html5-plugin
+```
 
 ## Prepare for Production
 
@@ -204,6 +213,16 @@ cds add workzone
 
 This approach uses the **managed App Router** provided by SAP Fiori Launchpad — you don't need to deploy your own. Instead, destinations are configured.
 
+<br>
+
+To deploy your own App Router with the HTML5 Application Repository:
+
+```sh
+cds add html5-repo approuter
+```
+[Learn more about the SAP BTP Application Router.](https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/01c5f9ba7d6847aaaf069d153b981b51.html?locale=en-US){.learn-more}
+
+Each UI has its own _xs-app.json_ in the repository. The App Router uses it for requests to that app and its central _xs-app.json_ for backend requests.
 :::
 
 ### 6. Optional: Multitenancy { #add-multitenancy }
@@ -344,60 +363,3 @@ Deployed applications should freeze all their dependencies, including transient 
 It is **essential to regularly update dependencies** to consume latest bug fixes and improvements. Not doing so will increase the risk of **security vulnerabilities**, expose your application to **known bugs**, and make future upgrades significantly harder and more time-consuming.
 
 We recommend setting up [Dependabot](https://docs.github.com/en/code-security/dependabot), [Renovate](https://docs.renovatebot.com/) or similar automated solutions to update dependencies **one-by-one** to easily identify breaking changes, minimize risks, and ensure continuous compatibility and **stability of your application**.
-
-
-
-## Upgrade Tenants in Java
-
-The CAP Java SDK offers `main` methods for Subscribe/Unsubscribe in the classes `com.sap.cds.framework.spring.utils.Subscribe/Unsubscribe` that can be called from the command line. This way, you can run the tenant subscribe/unsubscribe for the specified tenant. This triggers your custom handlers, which is useful for local testing scenarios.
-
-To register all handlers of the application properly during the execution of a tenant operation `main` method, the component scan package must be configured. To set the component scan, the property <Config java>cds.multitenancy.component-scan</Config> must be set to the package name of your application.
-
-The handler registration provides additional information that is used for the tenant subscribe, for example, messaging subscriptions that are created.
-
-::: warning The MTX sidecar must be running
-You can stop the CAP Java backend when you call this method, but the MTX sidecar application must be running!
-:::
-
-You can also automate this synchronization, for example using [Cloud Foundry Tasks](https://docs.cloudfoundry.org/devguide/using-tasks.html) on SAP BTP and [Module Hooks](https://help.sap.com/products/BTP/65de2977205c403bbc107264b8eccf4b/b9245ba90aa14681a416065df8e8c593.html) in your MTA.
-
-The `main` method optionally takes tenant ID (string) as the first input argument and tenant options (JSON string) as the second input argument. Alternatively, you can use the environment variables `MTCOMMAND_TENANTS` and `MTCOMMAND_OPTIONS` instead of arguments. The command-line arguments have higher priority, so you can use them to override the environment variables.
-
-The method returns the following exit codes.
-
-| Exit Code  | Result                                                                                                              |
-|-----------:|---------------------------------------------------------------------------------------------------------------------|
-| 0          | Tenant subscribed/unsubscribed successfully.                                                                        |
-| 3          | Failed to subscribe/unsubscribe the tenant. Rerun the procedure to make sure the tenant is subscribed/unsubscribed. |
-
-To run this method locally, use the following command where `<jar-file>` is the one of your applications:
-
-::: code-group
-
-```sh [&gt;= Spring Boot 3.2.0]
-java -cp <jar-file> -Dloader.main=com.sap.cds.framework.spring.utils.Subscribe/Unsubscribe org.springframework.boot.loader.launch.PropertiesLauncher <tenant> [<tenant options>]
-```
-
-```sh [&lt; Spring Boot 3.2.0]
-java -cp <jar-file> -Dloader.main=com.sap.cds.framework.spring.utils.Subscribe/Unsubscribe org.springframework.boot.loader.PropertiesLauncher <tenant> [<tenant options>]
-```
-
-:::
-
-In the SAP BTP, Cloud Foundry environment, it can be tricky to construct such a command. The reason is that the JAR file is extracted by the Java buildpack and the place of the Java executable isn't easy to determine. Also the place differs for different Java versions. Therefore, we recommend adapting the start command that is generated by the buildpack and run the adapted command:
-
-::: code-group
-
-```sh [&gt;= Spring Boot 3.2.0]
-sed -i 's/org.springframework.boot.loader.launch.JarLauncher/org.springframework.boot.loader.launch.PropertiesLauncher/g' /home/vcap/staging_info.yml && sed -i 's/-Dsun.net.inetaddr.negative.ttl=0/-Dsun.net.inetaddr.negative.ttl=0 -Dloader.main=com.sap.cds.framework.spring.utils.Subscribe/Unsubscribe/g' /home/vcap/staging_info.yml && jq -r .start_command /home/vcap/staging_info.yml | sed 's/^/ MTCOMMAND_TENANTS=my-tenant [MTCOMMAND_TENANTS=<tenant options>]/' | bash
-```
-
-```sh [&lt; Spring Boot 3.2.0]
-sed -i 's/org.springframework.boot.loader.JarLauncher/org.springframework.boot.loader.PropertiesLauncher/g' /home/vcap/staging_info.yml && sed -i 's/-Dsun.net.inetaddr.negative.ttl=0/-Dsun.net.inetaddr.negative.ttl=0 -Dloader.main=com.sap.cds.framework.spring.utils.Subscribe/Unsubscribe/g' /home/vcap/staging_info.yml && jq -r .start_command /home/vcap/staging_info.yml | sed 's/^/ MTCOMMAND_TENANTS=my-tenant [MTCOMMAND_TENANTS=<tenant options>]/' | bash
-```
-
-```sh [Java 8]
-sed -i 's/org.springframework.boot.loader.JarLauncher/-Dloader.main=com.sap.cds.framework.spring.utils.Subscribe/Unsubscribe org.springframework.boot.loader.PropertiesLauncher/g' /home/vcap/staging_info.yml && jq -r .start_command /home/vcap/staging_info.yml | sed 's/^/ MTCOMMAND_TENANTS=my-tenant [MTCOMMAND_TENANTS=<tenant options>]/' | bash
-```
-
-:::

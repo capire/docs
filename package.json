@@ -1,6 +1,6 @@
 {
   "name": "@capire/docs",
-  "version": "2026.6.0",
+  "version": "2026.6.1",
   "description": "Capire on VitePress",
   "type": "module",
   "scripts": {
@@ -10,7 +10,8 @@
     "docs:build": "vitepress build .",
     "docs:preview": "vitepress preview .",
     "lint": "eslint .",
-    "test": "node .github/etc/blc --public"
+    "test": "npm run test:unit && node .github/etc/blc --public",
+    "test:unit": "npx -y tsx --test .vitepress/lib/*.test.ts"
   },
   "author": "SAP SE (https://www.sap.com)",
   "license": "SEE LICENSE IN LICENSE",
@@ -37,6 +38,6 @@
     "patch-package": "^8.0.1",
     "sass": "^1.62.1",
     "vite-plugin-cds": "^0.3.1",
-    "vitepress": "2.0.0-alpha.20"
+    "vitepress": "2.0.0-alpha.21"
   }
 }
