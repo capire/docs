@@ -840,8 +840,9 @@ If you start with a multitenant application that's configured to use to SAP HANA
     service-plan: hana-multitenancy
 ```
 
-> [!danger] Only use the `hana-multitenancy` plan
-> As the tenant containers are filtered by the SAP HANA Cloud service instance, applications will potentially access data of other applications when using a different plan.
+::: danger Only use the `hana-multitenancy` plan
+As the tenant containers are filtered by the SAP HANA Cloud service instance, applications will potentially access data of other applications when using a different plan.
+:::
 
 For SAP HANA TMS v2, you also need to specify the database ID of the database that you plan to use for your tenant containers. You can specify this using the [`cds.xt.DeploymentService` configuration](./mtxs#deployment-config).
 
@@ -980,9 +981,18 @@ To group the tenant containers of many applications or microservices in a common
 <div id="tmscmk" />
 
 
-##### Delete SAP HANA tenants
+##### Delete SAP HANA Tenants
 
-When you unsubscribe and the tenant container is deleted, the corresponding SAP HANA tenant isn't deleted as it could potentially still be in use for other applications.
+When a tenant is unsubscribed, the tenant container is deleted but the corresponding SAP HANA tenant isn't deleted automatically by default.
+
+To enable automatic SAP HANA tenant deletion on unsubscription, set <Config label="cleanup_hana_tenants" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/create/cleanup_hana_tenants = true</Config>.
+The deletion can fail if the HANA tenant still has containers assigned to it, for example, containers of other applications. The failure is only logged as a warning.
+
+:::tip Default deletion retention
+By default, SAP HANA retains the tenant for recovery when deletion is requested, as described in the [SAP HANA documentation](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-multitenancy/delete-tenant-cli).
+To delete SAP HANA tenants immediately on unsubscription, enable `cleanup_hana_tenants` as described above and also set <Config label="immediate_deletion" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/create/immediate_deletion = true</Config>.
+SAP HANA tenants can also be deleted manually via [HANA Cloud Central](https://help.sap.com/docs/hana-cloud/sap-hana-cloud-administration-guide/open-sap-hana-cloud-central).
+:::
 
 #### Migration of existing Service Manager-based applications
 
@@ -1019,6 +1029,36 @@ Example:
   }
 ```
 If you set the `CDS_ENV` environment variable to `hanatms`, the application uses HANA TMS v2 after the next restart.
+
+You can also use the `hanatms` profile to set `hana_tenant_prefix` and `database_id` in an [MTA deployment descriptor](#configure-mtxs-for-tenant-management-service), such as `mta.yaml` or `mtaext.yaml`:
+```yaml
+- name: application-mtx
+  ...
+  properties:
+    CDS_CONFIG: |
+        {
+          "requires": {
+              "[hanatms]": {
+                "cds.xt.DeploymentService": {
+                  "hdi": {
+                    "create": {
+                      "hana_tenant_prefix": "application-prefix",
+                      "database_id": "..."
+                    }
+                  }
+                }
+              },
+              "cds.xt.DeploymentService": {
+                "hdi": {
+                  "create": {
+                    "database_id": "..."
+                  }
+                }
+              }
+            }
+          }
+...
+```
 
 ## SaaS Dependencies {#saas-dependencies}
 Some of the xsuaa-based services your application consumes need to be registered as _reuse services_ to work in multitenant environments. This holds true for the usage of both the SaaS Registry service and the Subscription Manager Service (SMS).

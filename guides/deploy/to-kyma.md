@@ -1,7 +1,6 @@
 ---
 description: >
   A step-by-step guide on how to deploy a CAP (Cloud Application Programming Model) application to Kyma Runtime of SAP Business Technology Platform.
-impl-variants: true
 # uacp: Used as link target from Help Portal at https://help.sap.com/viewer/65de2977205c403bbc107264b8eccf4b/Cloud/en-US/29c25e504fdb4752b0383d3c407f52a6.html and https://help.sap.com/viewer/65de2977205c403bbc107264b8eccf4b/Cloud/en-US/e4a7559baf9f4e4394302442745edcd9.html
 ---
 
@@ -48,8 +47,6 @@ impl-variants: true
 
 You can run your CAP application in the [SAP BTP Kyma Runtime](https://discovery-center.cloud.sap/serviceCatalog/kyma-runtime?region=all), the SAP-managed offering for the [Kyma project](https://kyma-project.io/).
 
-<ImplVariantsHint />
-
 [[toc]]
 
 ## Overview
@@ -71,13 +68,30 @@ The following diagram illustrates the deployment workflow:
 + Use a Kyma-enabled [Trial Account](https://account.hanatrial.ondemand.com/) or purchase a Kyma cluster from SAP
 + You need a [Container Image Registry](#get-access-to-a-container-registry)
 + Get the required SAP BTP service entitlements
++ Make sure your SAP HANA Cloud is [mapped to your namespace](https://community.sap.com/t5/technology-blogs-by-sap/consuming-sap-hana-cloud-from-the-kyma-environment/ba-p/13552718#toc-hId-569025164)
++ Ensure SAP HANA Cloud is accessible from your Kyma cluster by [configuring trusted source IPs](https://help.sap.com/docs/HANA_CLOUD/9ae9104a46f74a6583ce5182e7fb20cb/0610e4440c7643b48d869a6376ccaecd.html)
 + Install [Docker Desktop or Docker for Linux](https://docs.docker.com/get-docker/)
 + Download and install the following command line tools:
   + [`kubectl` command line client](https://kubernetes.io/docs/tasks/tools/) for Kubernetes
   + [`pack` command line tool](https://buildpacks.io/docs/for-platform-operators/how-to/integrate-ci/pack/)
   + [`helm` command line tool](https://helm.sh/docs/intro/install/)
-+ Make sure your SAP HANA Cloud is [mapped to your namespace](https://community.sap.com/t5/technology-blogs-by-sap/consuming-sap-hana-cloud-from-the-kyma-environment/ba-p/13552718#toc-hId-569025164)
-+ Ensure SAP HANA Cloud is accessible from your Kyma cluster by [configuring trusted source IPs](https://help.sap.com/docs/HANA_CLOUD/9ae9104a46f74a6583ce5182e7fb20cb/0610e4440c7643b48d869a6376ccaecd.html)
+
+::: code-group
+```sh [macOS/Linux]
+brew install kubernetes-cli        # kubectl
+brew install buildpacks/tap/pack   # pack
+brew install helm                  # helm
+```
+```PowerShell [Windows]
+winget install --silent --exact --id Kubernetes.kubectl   # kubectl
+winget install --silent --exact --id Helm.Helm            # helm
+winget install --silent --exact --id buildpacks.pack      # pack
+
+# Reload PATH from registry to access newly installed tools
+$env:PATH = [Environment]::GetEnvironmentVariable("PATH","Machine") `
+    + ";" + [Environment]::GetEnvironmentVariable("PATH","User")
+```
+:::
 
 #### Configure Kubernetes
 
@@ -111,22 +125,19 @@ For this secret, use a technical user with read-only permissions. This limits th
 
 Let's  start with a new sample project and prepare it for production using an SAP HANA database and XSUAA for authentication:
 
-<div class="impl java">
+::: code-group
 
-```sh
-cds init bookshop --java --add sample && cd bookshop
-cds add hana,xsuaa
-```
-
-</div>
-<div class="impl node">
-
-```sh
+```sh [Node.js]
 cds init bookshop --nodejs --add sample && cd bookshop
 cds add hana,xsuaa
 ```
 
-</div>
+```sh [Java]
+cds init bookshop --java --add sample && cd bookshop
+cds add hana,xsuaa
+```
+
+:::
 
 
 #### User Interfaces <Beta />
@@ -225,11 +236,6 @@ For **multitenant applications**, you have to subscribe a tenant first. The appl
 ::: info SaaS Extensibility
 Share the above App-Router URL with SaaS consumers for logging in as extension developers using `cds login` or other [extensibility-related commands](https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-operator).
 :::
-
-<!-- ::: tip See the examples
-Try out the [CAP SFLIGHT](https://github.com/SAP-samples/cap-sflight)
-and [CAP for Java](https://github.com/SAP-samples/cloud-cap-samples-java) examples on Kyma.
-::: -->
 
 ## Next Up...
 
