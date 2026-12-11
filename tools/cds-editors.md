@@ -445,9 +445,9 @@ This is on your own risk. Should there be problems data loss might occur, especi
 
 > We recommend adding _.bak_ to your _.gitignore_ file.
 
-### CDS Rename CLI { #cds-refactor }
+### CDS Rename CLI { #cds-lang }
 
-The `@sap/cds-lsp` package also provides a read-only command-line interface (`cds-refactor`) to calculate workspace-wide renames of CDS scalar elements and their references on disk. It never modifies files itself and is designed for both scripting and coding agents.
+The `@sap/cds-lsp` package also provides a read-only command-line interface (`cds-lang`) to calculate workspace-wide renames of CDS scalar elements and their references on disk. It never modifies files itself and is designed for both scripting and coding agents.
 
 #### Installation
 
@@ -460,30 +460,30 @@ npm i -g @sap/cds-lsp
 Alternatively, run it without a global install using `npx`:
 
 ```sh
-npx --package=@sap/cds-lsp cds-refactor rename --help
+npx --package=@sap/cds-lsp cds-lang rename --help
 ```
 
 #### Usage
 
-Run `cds-refactor rename` from your project directory:
+Run `cds-lang rename` from your project directory:
 
 ```sh
-cds-refactor rename --at db/schema.cds:5:3 --to longTitle
+cds-lang rename --at db/schema.cds:5:3 --to longTitle
 ```
 
 - `--at FILE:LINE:CHARACTER`: Target file (relative to the project root or absolute) and one-based UTF-16 cursor coordinates (for example, an emoji counts as two).
 - `--to NEWNAME`: Plain or delimited CDS identifier.
 - `--root PROJECT` (optional): Project directory to scan. Defaults to the current working directory (`cwd`).
 
-Run `cds-refactor rename --help` for the full command contract.
+Run `cds-lang rename --help` for the full command contract.
 
 #### Using with Coding Agents
 
-Because `cds-refactor rename` calculates the complete edit set from the compiled CDS model and refuses uncertain cases instead of guessing, it is well suited for coding agents. A single-sentence prompt is enough to point an agent to the CLI:
+Because `cds-lang rename` calculates the complete edit set from the compiled CDS model and refuses uncertain cases instead of guessing, it is well suited for coding agents. A single-sentence prompt is enough to point an agent to the CLI:
 
-> Rename `<element>` in `<file>` to `<newName>` using `cds-refactor rename` (run `cds-refactor rename --help` first), apply the returned edits only on `status: "success"`, and stop if the command refuses the rename.
+> Rename `<element>` in `<file>` to `<newName>` using `cds-lang rename` (run `cds-lang rename --help` first), apply the returned edits only on `status: "success"`, and stop if the command refuses the rename.
 
-You can also add a short hint to your project's agent instructions (such as `AGENTS.md`) so agents use `cds-refactor rename` automatically for CDS element renames.
+You can also add a short hint to your project's agent instructions (such as `AGENTS.md`) so agents use `cds-lang rename` automatically for CDS element renames.
 
 #### Supported Scope and Persistence Protection
 
@@ -499,7 +499,7 @@ A successful rename leaves valid CDS sources, but it can still change database c
 
 #### Output, Exit Codes, and Refusal Categories
 
-Apart from `--help`, `cds-refactor rename` writes one JSON object to stdout; logs go to stderr.
+Apart from `--help`, `cds-lang rename` writes one JSON object to stdout; logs go to stderr.
 
 | Exit code | `status` | Payload |
 | --- | --- | --- |
