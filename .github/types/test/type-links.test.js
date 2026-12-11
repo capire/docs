@@ -31,6 +31,7 @@ test('rendered type links use configured deployment URLs and validate pages and 
     assert.throws(() => check('<a href="/tenant/docs/node.js/types/Existing.md">API</a>', env), /invalid type-reference URL/)
     check('<a href="/assets/100%done.txt">Unrelated asset</a>', env)
     assert.throws(() => check('<a href="/tenant/docs/node.js/types/Invalid%name">API</a>', env), /invalid type-reference URL/)
+    assert.throws(() => check('<TypeScriptReference href="/node.js/types/Existing#api-%zz" />', env), /invalid type-reference URL/)
     const relative = typeLinkCheck(md, { typeDirectory: root, base: './', siteURL: 'https://configured.example/' })
     relative('<a href="../../node.js/types/Existing.html#api-call">API</a>', { relativePath: 'guides/nested/guide.md' })
     assert.throws(() => relative('<a href="../../node.js/types/Missing.html">API</a>', { relativePath: 'guides/nested/guide.md' }), /missing type-reference page/)

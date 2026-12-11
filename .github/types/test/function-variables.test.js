@@ -12,22 +12,9 @@ test('function-valued variables render as functions without altering declaration
     const directory = await fs.mkdtemp(path.join(process.env.TYPES_TEST_TMPDIR ?? os.tmpdir(), 'function-variable-display-'))
     t.after(() => fs.rm(directory, { recursive: true, force: true }))
     const source = path.join(directory, 'fixture.ts')
-    const code = `
-/** Callable documentation. */
-export declare const generic: <T extends { id: string } = { id: string }>(items: readonly T[], limit?: number, ...extra: string[]) => Promise<T[]>;
-export declare let lambda: (a: number, b: number) => number;
-export const arrow = (a: number, b: number): number => a + b;
-export let expression = function (a: number, b: number): number { return a + b };
-export declare const overloaded: { (value: string): string; (value: number): number };
-export declare const withProperties: { (value: number): number; helper: string };
-export declare const constructor: new () => { id: string };
-export declare const count: number;
-export type Handler = (value: number) => number;
-export declare const aliased: Handler;
-/** @see {@link lambda} */
-export declare function usesLambda(value: typeof lambda): number;
-`
-    await fs.writeFile(source, code)
+    const fixture = new URL('./fixtures/function-variables.ts', import.meta.url)
+    const code = await fs.readFile(fixture, 'utf8')
+    await fs.cp(fixture, source)
     const tsconfig = path.join(directory, 'tsconfig.json')
     await fs.writeFile(tsconfig, JSON.stringify({ files: [source], compilerOptions: { target: 'esnext', skipLibCheck: true } }))
     const configURL = new URL('../typedoc.json', import.meta.url)

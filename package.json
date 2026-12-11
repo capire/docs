@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "test": "npm run test:unit && node .github/etc/blc --public",
     "test:unit": "npx -y tsx --test .vitepress/lib/*.test.ts",
-    "test:types": "node --test .github/types/*/*.test.js",
+    "test:types": "node --test .github/types/test/*.test.js",
     "types:generate": "node .github/types/generate/update-types.js",
     "types:install": "node .github/types/generate/install-sources.js"
   },

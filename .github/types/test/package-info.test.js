@@ -13,14 +13,14 @@ test('detail pages display the correct installed source package and version', as
     t.after(() => fs.rm(root, { recursive: true, force: true }))
     const modules = path.join(root, 'node_modules')
     const entries = []
-    for (const [name, version, filename, source] of [
-        ['@fixture/types', '1.2.3', 'index.d.ts', 'export declare const serve: (name: string) => number;\nexport interface Service { name: string }\n'],
-        ['@fixture/dk', '4.5.6', 'index.js', '/** Build a task. @param {string} task */\nexport function build(task) { return task }\n'],
+    for (const [name, version, filename, fixture] of [
+        ['@fixture/types', '1.2.3', 'index.d.ts', 'package-types.d.ts'],
+        ['@fixture/dk', '4.5.6', 'index.js', 'package-dk.js'],
     ]) {
         const directory = path.join(modules, name)
         await fs.mkdir(directory, { recursive: true })
         await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify({ name, version }))
-        await fs.writeFile(path.join(directory, filename), source)
+        await fs.cp(new URL(`./fixtures/${fixture}`, import.meta.url), path.join(directory, filename))
         entries.push(path.join(directory, filename))
     }
     const tsconfig = path.join(root, 'tsconfig.json')

@@ -8,10 +8,25 @@ import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { build } from 'vitepress'
-import { parseDocument } from 'htmlparser2'
+import { DomUtils, parseDocument } from 'htmlparser2'
 import { install } from '../../../.vitepress/lib/md-api-reference.js'
 
 const exec = promisify(execFile)
+
+function assertSafeElement(node) {
+    assert.notEqual(node.name, 'iframe')
+    assert.notEqual(node.name, 'img')
+    for (const [attribute, value] of Object.entries(node.attribs)) {
+        assert(!attribute.startsWith('on'), `Executable event handler: ${attribute}`)
+        assert(!/^(?:javascript|data):/i.test(value), `Executable URL: ${value}`)
+        if (attribute === 'href') assert(!value.startsWith('//'), 'Protocol-relative URL')
+        if (['src', 'srcdoc'].includes(attribute)) assert(!value.includes('untrusted.example'), 'Untrusted embedded frame')
+        // VitePress's trusted Content wrapper uses this style outside Markdown.
+        if (attribute === 'style' && value !== 'position:relative;') {
+            assert(!/url\(|expression\(|position:/i.test(value), `Unsafe inline CSS on ${node.name}: ${value}`)
+        }
+    }
+}
 
 async function convert(directory, source) {
     const tsconfig = path.join(directory, 'tsconfig.json')
@@ -130,50 +145,20 @@ test('untrusted JSDoc stays inert when TypeDoc Markdown is built by VitePress', 
     t.after(() => fs.rm(directory, { recursive: true, force: true }))
     await fs.symlink(fileURLToPath(new URL('../', import.meta.resolve('vue/package.json'))), path.join(directory, 'node_modules'), 'dir')
     const sentinel = path.join(directory, 'untrusted-code-executed')
+    const previous = process.env.TYPES_SECURITY_SENTINEL
+    process.env.TYPES_SECURITY_SENTINEL = sentinel
+    t.after(() => { if (previous === undefined) delete process.env.TYPES_SECURITY_SENTINEL; else process.env.TYPES_SECURITY_SENTINEL = previous })
     const source = path.join(directory, 'fixture.d.ts')
-    await fs.writeFile(source, `/**
- * <script setup>
- * import { writeFileSync } from 'node:fs';
- * writeFileSync(${JSON.stringify(sentinel)}, 'executed');
- * </script>
- * <img src="x" onerror="untrustedBrowserCode()">
- * <iframe src="https://untrusted.example/"></iframe>
- * {{ (() => { throw new Error('UNTRUSTED_INTERPOLATION_EXECUTED') })() }}
- * [Untrusted URL](javascript:alert%281%29)
- * @example
- * <script>untrustedBrowserCode()</script>
- * @example
- * \`\`\`js
- * // <script>untrustedBrowserCode()</script> is just example text.
- * \`\`\`
- */
-export interface Fixture { value: string }
-`)
+    await fs.cp(new URL('./fixtures/untrusted.d.ts', import.meta.url), source)
     const { root, docs } = await convert(directory, source)
     const secret = 'BUILD_HOST_SECRET_MUST_NOT_BE_PUBLISHED'
     await fs.writeFile(path.join(root, 'private.txt'), secret)
     await fs.writeFile(path.join(root, 'private.svg'), secret)
     // Exercise the renderer's boundary independently of TypeDoc sanitization too.
-    await fs.appendFile(path.join(docs, 'Interface.Fixture.md'), `
-<script setup>
-import { writeFileSync } from 'node:fs';
-writeFileSync(${JSON.stringify(sentinel)}, 'raw script executed');
-</script>
-
-<img src="x" onerror="untrustedBrowserCode()">
-<iframe src="https://untrusted.example/"></iframe>
-<div v-html="untrustedBrowserCode()">Unsafe directive</div>
-<span style="background-image:url(https://untrusted.example/);position:fixed;color:expression(untrustedBrowserCode())">Unsafe style</span>
-<a href="java&#x73;cript:untrustedBrowserCode()">Encoded unsafe URL</a>
-<a href="data:text/html,unsafe">Unsafe data URL</a>
-<a href="//untrusted.example/">Protocol-relative URL</a>
-![Private build file](../../private.txt)
-![Private SVG asset](../../private.svg?raw)
-{{ (() => { throw new Error('RAW_INTERPOLATION_EXECUTED') })() }}
-`)
+    await fs.appendFile(path.join(docs, 'Interface.Fixture.md'), await fs.readFile(new URL('./fixtures/untrusted.md', import.meta.url)))
     await fs.mkdir(path.join(root, '.vitepress'), { recursive: true })
-    const sharedConfig = fileURLToPath(new URL('../../../.vitepress/config.js', import.meta.url))
-    await fs.writeFile(path.join(root, '.vitepress/config.mjs'), `import { sharedConfig as shared } from ${JSON.stringify(sharedConfig)}; export default { markdown: shared.markdown }`)
+    await fs.symlink(fileURLToPath(new URL('../../../.vitepress/config.js', import.meta.url)), path.join(root, '.vitepress/shared-config.js'))
+    await fs.cp(new URL('./fixtures/security.config.mjs', import.meta.url), path.join(root, '.vitepress/config.mjs'))
     await build(root, { outDir: path.join(directory, 'site') })
     await assert.rejects(fs.access(sentinel), { code: 'ENOENT' })
     const htmlDirectory = path.join(directory, 'site/node.js/types')
@@ -182,37 +167,13 @@ writeFileSync(${JSON.stringify(sentinel)}, 'raw script executed');
     for (const file of htmlFiles) {
         const html = await fs.readFile(path.join(htmlDirectory, file), 'utf8')
         if (file.includes('Fixture')) assert(html.includes('UNTRUSTED_INTERPOLATION_EXECUTED'))
-        function check(node) {
-            for (const [attribute, value] of Object.entries(node.attribs ?? {})) {
-                assert(!attribute.startsWith('on'), `Executable event handler: ${attribute}`)
-                assert(!/^(?:javascript|data):/i.test(value), `Executable URL: ${value}`)
-                if (attribute === 'href') assert(!value.startsWith('//'), 'Protocol-relative URL')
-                if (['src', 'srcdoc'].includes(attribute)) {
-                    assert(!value.includes('untrusted.example'), 'Untrusted embedded frame')
-                }
-                if (attribute === 'style') {
-                    // VitePress's trusted Content wrapper uses this fixed style
-                    // outside the Markdown boundary. Source styles are separately
-                    // tested above and cannot supply positioning declarations.
-                    if (value !== 'position:relative;') {
-                        assert(!/url\(|expression\(|position:/i.test(value), `Unsafe inline CSS on ${node.name}: ${value}`)
-                    }
-                }
-            }
-            assert.notEqual(node.name, 'iframe')
-            assert.notEqual(node.name, 'img')
-            for (const child of node.children ?? []) check(child)
-        }
-        check(parseDocument(html))
+        DomUtils.findAll(() => true, parseDocument(html).children).forEach(assertSafeElement)
     }
-    async function checkFiles(folder) {
-        for (const entry of await fs.readdir(folder, { withFileTypes: true })) {
-            const file = path.join(folder, entry.name)
-            if (entry.isDirectory()) await checkFiles(file)
-            else assert(!(await fs.readFile(file)).includes(Buffer.from(secret)), 'Build-host file leaked into site output')
-        }
+    const output = await fs.readdir(path.join(directory, 'site'), { recursive: true, withFileTypes: true })
+    for (const entry of output.filter(entry => entry.isFile())) {
+        const contents = await fs.readFile(path.join(entry.parentPath, entry.name))
+        assert(!contents.includes(Buffer.from(secret)), 'Build-host file leaked into site output')
     }
-    await checkFiles(path.join(directory, 'site'))
 })
 
 for (const [label, comment] of [
