@@ -209,11 +209,13 @@ import { dl } from '@mdit/plugin-dl'
 import * as MdLiveCode from './lib/cds-playground/md-live-code.ts'
 import * as MdDiagramSvg from './lib/md-diagram-svg.ts'
 import * as MdTypedModels from './lib/md-typed-models.ts'
+import * as MdHcqlLinks from './lib/md-hcql-links.ts'
 
 config.markdown.config = md => {
   MdTypedModels.install(md)
   MdLiveCode.install(md)
   MdDiagramSvg.install(md)
+  MdHcqlLinks.install(md)
   md.use(dl)
 }
 

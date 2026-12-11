@@ -77,14 +77,15 @@ As depicted in the figure below `cds.env` provides one-stop convenient and trans
 |     2 | [_~/.cdsrc.yaml (.json,.js)_](#defaults)             | user-specific defaults                                  |
 |     3 | [_./.cdsrc.yaml (.json,.js)_](#project-settings)     | static project settings, also in plugins                |
 |     4 | [_./package.json_](#project-settings)                | static project settings &rarr; `{"cds":{ ... }}`        |
-|     5 | [_./.cdsrc-private.json_](#private-project-settings) | user-specific project config                            |
-|     6 | [_./default-env.json_](#process-env)                 | *deprecated, see cds bind*                              |
-|     7 | [_./.env_](#process-env)                             | user-specific project env (lines of `name=value`)       |
-|     8 | [_./.\<profile\>.env_](#profiles)                    | profile-specific project env, like `.hybrid.env`        |
-|     9 | [`process.env.CDS_CONFIG`](#env-cds-config)          | runtime settings from shell or cloud                    |
-|    10 | [`process.env`](#process-env)                        | runtime env vars from shell or cloud                    |
-|    11 | [`process.env.VCAP_SERVICES`](#services)             | service bindings                                        |
-|    12 | [_~/.cds-services.json_](#services)                  | service bindings for [_development_ profile](#profiles) |
+|     5 | [_./cap.yaml_](#project-settings)                    | static project settings, preferred for new projects     |
+|     6 | [_./.cdsrc-private.json_](#private-project-settings) | user-specific project config                            |
+|     7 | [_./default-env.json_](#process-env)                 | *deprecated, see cds bind*                              |
+|     8 | [_./.env_](#process-env)                             | user-specific project env (lines of `name=value`)       |
+|     9 | [_./.\<profile\>.env_](#profiles)                    | profile-specific project env, like `.hybrid.env`        |
+|    10 | [`process.env.CDS_CONFIG`](#env-cds-config)          | runtime settings from shell or cloud                    |
+|    11 | [`process.env`](#process-env)                        | runtime env vars from shell or cloud                    |
+|    12 | [`process.env.VCAP_SERVICES`](#services)             | service bindings                                        |
+|    13 | [_~/.cds-services.json_](#services)                  | service bindings for [_development_ profile](#profiles) |
 
 > - `./` represents a project's root directory.
 > - `~/` represents a user's home directory.
@@ -194,6 +195,19 @@ under `requires.db`.
 ::: tip
 The settings described here are part of your project's static content and delivery. They're checked in to your git repos and used also in productive deployments. **Don't** add environment-specific options as static settings but use one of the [dynamic process environment options](#process-env) for that.
 :::
+
+### In _./cap.yaml_
+
+New Node.js projects put static settings in a _cap.yaml_ file in the project root, while _package.json_ keeps npm metadata only:
+
+::: code-group
+```yaml [cap.yaml]
+requires:
+  db: sql
+```
+:::
+
+Settings in _cap.yaml_ override those in _.cdsrc.*_ and _package.json_.
 
 ### In _./package.json_
 
@@ -394,6 +408,14 @@ The profile is determined at bootstrap time as follows:
 4. from `CDS_ENV`, if specified
 
 If the profile is not set to `production`, the `development` profile is automatically enabled.
+
+Projects can also activate profiles statically with `profile` or `profiles` in _cap.yaml_, _package.json_, _.cdsrc.json_, or _.cdsrc.yaml_, for example:
+
+::: code-group
+```yaml [cap.yaml]
+profile: with-mtx-sidecar
+```
+:::
 
 You can also introduce own custom profile names and use them as follows:
 
