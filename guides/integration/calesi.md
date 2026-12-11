@@ -838,7 +838,7 @@ Open the Fiori UI in the browser — customer and flight data are absent, as the
 
 ![XTravels Fiori details view showing a travel requests, with the flights data missing](assets/xtravels-bookings-.png)
 
-The next section covers how to implement the handlers that restore this data flow.
+The next section explains how to implement the handlers to restore the data flow.
 
 
 
