@@ -34,6 +34,7 @@
     "monaco-editor": "^0",
     "patch-package": "^8.0.1",
     "sass": "^1.62.1",
+    "typescript": "^5.5.0 || ^6.0.0",
     "vitepress": "2.0.0-alpha.21"
   }
 }
