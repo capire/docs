@@ -72,7 +72,7 @@ Remote CAP services can be consumed using the same high-level, uniform APIs as f
 
 While the teaser demonstrates the simplicity of CAP-level service integration, CAP can facilitate real-life integration scenarios even further when APIs are captured in CDS models. The remainder of this guide walks us through the steps to provide and share such APIs, import them into consuming apps as CDS models, and use them as if they were local. The graphic below shows the essential steps:
 
-![Workflow diagram showing five numbered steps of CAP-level service integration. Service Provider box on left contains step 1 Service Definition in blue and Domain Models in gray. Packaged API box in center shows step 2 Service Interface in light gray. Service Consumer box on right displays step 4 Consumption Views in light blue and step 5 Own Models in blue. Arrows connect the components left to right. Below, numbered list describes: 1 Expose Service Interfaces as usual, 2 Export APIs using cds export and npm publish, 3 Import APIs using cds import or npm add, 4 Add Consumption Views defining what to consume, 5 Use with own models as if they were local.](assets/calesi-overview.drawio.svg)
+![CAP-level service integration workflow: expose service interfaces, export and publish APIs with cds export and npm publish, import APIs with cds import or npm add, define consumption views, and use the imported APIs with your own models as if they were local.](assets/calesi-overview.drawio.svg)
 
 
 ### The XTravels Sample
