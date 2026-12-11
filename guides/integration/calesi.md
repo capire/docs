@@ -30,7 +30,7 @@ Integrating remote services - from other applications, third-party services, or 
 
 ### Teaser
 
-With CAP, Service integration is greatly simplified. Consumption of remote services from other applications, third-party services, or platform services is as easy as calling them _as if they were local_:
+With CAP, service integration is greatly simplified. Consumption of remote services from other applications, third-party services, or platform services is as easy as calling them _as if they were local_:
 
 1. Clone the bookshop sample, and start the server in a terminal:
 
@@ -58,11 +58,11 @@ The graphic below illustrates what happened here:
 ![Diagram illustrating CAP-level service integration showing two scenarios: Local services where Consumer connects to Service via CQL, and Remote services where Consumer connects to Proxy via CQL, Proxy connects to Protocol Adapter via OData, and Protocol Adapter connects to Service via CQL.
 ](assets/remoting.drawio.svg)
 
-Remote CAP services can be consumed using the same high-level, uniform APIs as for local services – that is, **_as if they were local_**. `cds.connect` automatically constructs remote proxies, which translate all local requests into protocol-specific ones, sent to remote services. Thereby also taking care of all connectivity, remote communication, principal propagation, as well as generic resilience.
+Remote CAP services can be consumed using the same high-level, uniform APIs as for local services – that is, **_as if they were local_**. `cds.connect` automatically constructs remote proxies, which translate requests into protocol-specific ones sent to remote services. Depending on the configuration, CAP also handles connectivity, remote communication, principal propagation, and resilience.
 
 > [!note] Model Free
 >
-> Note that in the exercise above, the consumer side didn't even have any information about the service provider, except for the URL endpoint and protocols served, which it got from the service binding. In particular no API/service definitions at all – neither in *CDS*, *OData*, nor in *OpenAPI*.
+> In the exercise above, the consumer passes the service URL directly to `cds.connect.to`. It doesn't need any API or service definitions in *CDS*, *OData*, or *OpenAPI*.
 
 
 
@@ -70,13 +70,9 @@ Remote CAP services can be consumed using the same high-level, uniform APIs as f
 
 ### Overview
 
-While the above teaser nicely demonstrates the simplicity of CAP-level service integration, CAP can facilitate real-life integration scenarios even more, if we've captured APIs in CDS models. The remainder of this guide walks us through the steps to provide and share such APIs, import them to consuming apps as CDS models and use these in there as if they were local. The graphic below shows the flow of essential steps involved:
+While the teaser demonstrates the simplicity of CAP-level service integration, CAP can facilitate real-life integration scenarios even further when APIs are captured in CDS models. The remainder of this guide walks us through the steps to provide and share such APIs, import them into consuming apps as CDS models, and use them as if they were local. The graphic below shows the essential steps:
 
-![Workflow diagram showing five numbered steps of CAP-level service integration. Service Provider box on left contains step 1 Service Definition in blue and Domain Models in gray. Packaged API box in center shows step 2 Service Interface in light gray. Service Consumer box on right displays step 4 Consumption Views in light blue and step 5 Own Models in blue. Arrows connect the components left to right. Below, numbered list describes: 1 Expose Service Interfaces as usual, 2 Export APIs using cds export and npm publish, 3 Import APIs using cds import or npm add, 4 Add Consumption Views defining what to consume, 5 Use with own models as if they were local.
-](assets/calesi-overview.drawio.svg)
-
-
-####
+![CAP-level service integration workflow: expose service interfaces, export and publish APIs with cds export and npm publish, import APIs with cds import or npm add, define consumption views, and use the imported APIs with your own models as if they were local.](assets/calesi-overview.drawio.svg)
 
 
 ### The XTravels Sample
@@ -153,10 +149,10 @@ Let's have a closer look at the denormalized view for _Flights_, which basically
 } excluding { flight };       // which we flattened above
 ```
 
-This definition is more complicated because we need to preserve the primary keys elements  `flight.ID` and `date`, as OData disallows entities without keys.
+This definition is more complicated because we need to preserve the primary key elements `flight.ID` and `date`, as OData disallows entities without keys.
 
 > [!tip] Use Case-Oriented Services
-> Denormalized views are a common way to tailor provided APIs to fit your use case. While normalization is required _within_ _XFlights_ to avoid redundancies, we flatten it here, to make life easier for external consumers. \
+> Denormalized views are a common way to tailor provided APIs to fit your use case. While normalization is required _within_ _XFlights_ to avoid redundancies, we flatten it here to make it easier for external consumers to use. \
 > => See also: [_Use Case-Oriented Services_](../../get-started/bookshop#use-case-specific-services) in the getting started guide.
 >
 
@@ -417,14 +413,14 @@ capire-xflights-data-0.1.13.tgz
 
 > [!warning]
 >
-> Not using package registries like *npm* or *Maven* also means that you'll loose all their support for semver-based dependency management.
+> Not using package registries like *npm* or *Maven* also means that you'll lose all their support for semver-based dependency management.
 
 :::
 
 
 
 > [!tip] Best Practice: Using Proven Standards
-> CAP leverages standard and widely adopted package management tools and practices, such as _npm_ and _Maven_ for sharing and distributing reuse packages. This allows you to use established and battle-tested workflows and tools for versioning, publishing, consuming, and upgrading packages. At the same time it allows us to not reinvent those wheels, and focus on what matters most: allowing you to focus on domain, and be as productive as possible.
+> CAP uses widely adopted package management tools and practices, such as _npm_ and _Maven_, to share and distribute reuse packages. You can use established workflows and tools for versioning, publishing, consuming, and upgrading packages, leaving more time to focus on your domain.
 
 
 
@@ -519,13 +515,13 @@ For the _XTravels_ sample, we created the [`@capire/s4`](https://github.com/capi
    code s4
    ```
 
- 2. We imported the [OData API](https://api.sap.com/api/API_BUSINESS_PARTNER/overview) as [outlined above](#odata-apis).
+2. We imported the [OData API](https://api.sap.com/api/API_BUSINESS_PARTNER/overview) as [outlined above](#odata-apis).
 
-    ```shell
-    cds import ~/Downloads/API_BUSINESS_PARTNER.edmx
-    ```
+   ```shell
+   cds import ~/Downloads/API_BUSINESS_PARTNER.edmx
+   ```
 
-2. Edited the `cds import`-generated `package.json` to look like that:
+3. Edited the `cds import`-generated `package.json` to look like that:
    ::: code-group
    ```json :line-numbers [package.json]
    {
@@ -543,7 +539,7 @@ For the _XTravels_ sample, we created the [`@capire/s4`](https://github.com/capi
    ```
    :::
 
-3. Added the following files to expose the imported API in a CAP-idiomatic way:
+4. Added the following files to expose the imported API in a CAP-idiomatic way:
 
    ::: code-group
    ```js [cds-plugin.js]
@@ -565,12 +561,12 @@ For the _XTravels_ sample, we created the [`@capire/s4`](https://github.com/capi
    ```
    :::
 
-4. Added some initial data using `cds add data`.
+5. Added some initial data using `cds add data`.
    ```shell
    cds add data -o ./srv/external/data -f A_BusinessPartner
    ```
 
-5. Finally published the package to [_Github Packages_](https://github.com/features/packages).
+6. Finally published the package to [_Github Packages_](https://github.com/features/packages).
    ```shell
    npm publish
    ```
@@ -635,9 +631,9 @@ namespace sap.capire.s4;
 
 The noteworthy aspects here are:
 
-- We map names to match our domain, for example, `A_Business_Partner` -> `Customers`, and choose simpler names for the elements we want to use.
+- We map names to match our domain, for example, `A_BusinessPartner` -> `Customers`, and choose simpler names for the elements we want to use.
 
-- For entity `Flights` we flatten data from associations directly into the consumption view. This is another [denormalization](#using-denormalized-views) to make life easier for us in the xtravels app.
+- For entity `Flights` we flatten data from associations directly into the consumption view. This is another [denormalization](#using-denormalized-views) to make the data easier to use in the xtravels app.
 
 - The namespaces `sap.capire.s4` and `sap.capire.xflights` reflect the source systems but differ from the original namespaces to avoid name clashes.
 
@@ -799,60 +795,58 @@ With mashed up models in place, we can run applications in _'airplane mode'_ wit
 
 > [!tip] Fast-track Inner-Loop Development → Spawning Parallel Tracks
 >
-> The mocked-out-of-the-box capabilities of CAP, with remoted services mocked in-process and a shared in-memory database, allows us to greatly speed up development and time to market. For real remote operations there is additional investment required, of course. But the agnostic nature of CAP-level Service Integration also allows you to spawn two working tracks running in parallel: One team to focus on domain and functionality, and another one to work on the integration logic under the hood.
+> CAP mocks remote services in-process using a shared in-memory database. This speeds up development and time to market. Real remote operations require additional integration work, of course. CAP-level Service Integration lets you run two tracks in parallel: one team can focus on domain and functionality while another works on the integration logic under the hood.
 
 Learn more about mocking and inner loop development in the [*Inner Loop Development*](./inner-loops) guide.
 
 
 
 
-#### Integration Logic Required
+#### Running Services in Separate Processes {#integration-logic-required}
 
-While everything just works nicely when mocked in-process and with a shared in-memory database, let's move closer to the target setup and use `cds mock` to run the services to be integrated in separate processes.
+The shared in-memory database of in-process mocking eliminates cross-service boundaries artificially. Isolating services into separate processes via `cds mock` restores those boundaries and reveals the integration logic yet to be implemented.
 
-1. First run these commands **in two separate terminals**:
+Run each of the following commands in its own terminal:
 
-    ```shell :line-numbers=1
-    cds mock apis/capire/xflights.cds
-    ```
-    ```shell  :line-numbers=2
-    cds mock apis/capire/s4.cds
-    ```
+```shell :line-numbers=1
+cds mock apis/capire/xflights.cds
+```
+```shell :line-numbers=2
+cds mock apis/capire/s4.cds
+```
+```shell :line-numbers=3
+cds watch
+```
+```zsh
+[cds] - connect to sap.capire.s4.business-partner > odata {
+  url: 'http://localhost:54476/odata/v4/s4-business-partner'
+}
+[cds] - connect to sap.capire.flights.FlightsService > hcql {
+  url: 'http://localhost:54475/hcql/data'
+}
+```
 
-2. Start the xtravels server as usual **in a third terminal**, and note that it now _connects_ to the other services instead of mocking them:
+Note that the server now *connects* to the external services rather than mocking them in-process.
 
-    ```shell :line-numbers=3
-    cds watch
-    ```
-    ```zsh
-    [cds] - connect to sap.capire.s4.business-partner > odata {
-      url: 'http://localhost:54476/odata/v4/s4-business-partner'
-    }
-    ```
-    ```zsh
-    [cds] - connect to sap.capire.flights.FlightsService > hcql {
-      url: 'http://localhost:54475/hcql/data'
-    }
-    ```
-
-2. Open the Fiori UI in the browser again -> data from the S/4 service is missing now, as we have not yet implemented the required custom code for the actual data integration, the same applies to the flight data from _xflights_:
+Open the Fiori UI in the browser — customer and flight data are absent, as the integration handlers have not yet been implemented:
 
 ![XTravels Fiori list view showing a table of travel requests, with the Customer column empty.](assets/xtravels-list-.png)
 
-![XTravels Fiori details view showing a travel requests, with the flights data missing](assets/xtravels-bookings-.png)
+![XTravels Fiori details view showing a travel request, with the flights data missing](assets/xtravels-bookings-.png)
+
+The next section explains how to implement the handlers to restore the data flow.
 
 
 
 
 ## Integration Logic
 
-This chapter walks you through the typical use cases and solution patterns that you should be aware of when implementing required integration logic. The following sections do that on the example of [CAP Node.js SDK](../../node.js/); the same principles and patterns apply to CAP Java, as documented in the [CAP Java SDK](../../java/) reference documentation.
-
+This chapter covers common integration use cases and shows how to implement them using the [CAP Node.js SDK](../../node.js/). The same principles and solution patterns apply to CAP Java. For Java implementation details, see the [CAP Java SDK reference documentation](../../java/).
 
 
 ### Connecting to Remote Services
 
-It all starts with connecting to remote services, which we do like that in the xtravels project:
+Start by connecting to remote services, as shown in this example from the xtravels project.
 
 ::: code-group
 
@@ -863,11 +857,10 @@ const xflights = await cds.connect.to ('sap.capire.flights.FlightsService')
 
 :::
 
-The `cds.connect.to(<service>)` function used here is the single common way to address service instances. It's used for and works the same way for both, local as well as remote services:
+The `cds.connect.to(<service>)` function provides a common API for accessing both local and remote services.
 
-- for **local** services, it returns the local service providers – that is, instances of [`cds.ApplicationService`](../../node.js/app-services), or your application-specific subclasses thereof.
-
-- for **remote** services, it returns a remote service proxy – that is, instances of [`cds.RemoteService`](../../node.js/remote-services), generically constructed by the client libs.
+- For local services, it returns the service provider, an instance of [`cds.ApplicationService`](../../node.js/app-services) or an application-specific subclass.
+- For remote services, it returns a service proxy, an instance of [`cds.RemoteService`](../../node.js/remote-services) created by the client libraries.
 
 ![Diagram illustrating CAP-level service integration showing two scenarios: Local services where Consumer connects to Service via CQL, and Remote services where Consumer connects to Proxy via CQL, Proxy connects to Protocol Adapter via OData, and Protocol Adapter connects to Service via CQL.
 ](assets/remoting.drawio.svg)
@@ -896,12 +889,12 @@ xflights.on ('Flights.Updated', async msg => { ... })
 ```
 - Line 1 – queries the xflights service for updated flights since the last sync
 - Line 2 – calls a custom action of the xflights service (synchronously).
-- Line 3 – emits asynchronous events from the xflights service.
+- Line 3 – emits an asynchronous event on the xflights provider service.
 - Line 4 – subscribes an event handler to events from the xflights service.
 
 The [`srv.send(<request>)`](../../node.js/core-services#srv-send-request) method – and its [_REST-style_ derivatives](../../node.js/core-services#rest-style-api) – is the most flexible option, as it allows to send all kinds of requests to all kinds of services – including non-CAP services, and non-OData services, down to very technical services, for which no API schema might exist at all.
 
-The, [`srv.emit(<event>)`](../../node.js/core-services#srv-emit-event) method – with [`srv.on(<event>)`](../../node.js/core-services#srv-on-event) on subscribers' side – promotes asynchronous communication via events, which is most recommended for reasons of decoupling and scalability. It requires the target service to be connected via a messaging middleware, though.
+The [`srv.emit(<event>)`](../../node.js/core-services#srv-emit-event) method – with [`srv.on(<event>)`](../../node.js/core-services#srv-on-event) on subscribers' side – promotes asynchronous communication via events, which is most recommended for reasons of decoupling and scalability. It requires the target service to be connected via a messaging middleware, though.
 
 The [`srv.run(<query>)`](../../node.js/core-services#srv-run-query) method – and its [_CRUD-style_ derivatives](../../node.js/core-services#crud-style-api) – is the most powerful option, and closest to the use cases of data-centric business applications. It requires the target service to support querying, though, like CAP application services, OData services, or GraphQL services.
 
@@ -909,7 +902,7 @@ The [`srv.run(<query>)`](../../node.js/core-services#srv-run-query) method – a
 > Choose the method that best fits your use case and the capabilities of the target service. Prefer `srv.run(<query>)` for its power and conceptual expressiveness with data-centric operations. Consider `srv.emit(<event>)` for decoupled, asynchronous communication whenever possible. Retreat to `srv.send(<request>)` for maximum flexibility only when needed.
 
 > [!tip] Staying at CAP Level
-> Always stay at CAP level when integrating services, using the uniform and protocol-agnostic [_Core Service APIs_](../../node.js/core-services) outlined above, combined with [_CQL_](../../cds/cql) as CAP's universal query language. This allows CAP to automate things like protocol translations, data federation, resilience for you, as well as mocking services out of the box, thereby promoting fast inner loops. Only retreat to lower levels when absolutely necessary.
+> Stay at CAP level when integrating services. Use the uniform and protocol-agnostic [_Core Service APIs_](../../node.js/core-services) outlined above with [_CQL_](../../cds/cql), CAP's universal query language. Depending on the configuration and target service, CAP can help with protocol translation, data federation, resilience, and mocking for fast inner-loop development. Only use lower-level APIs when necessary.
 
 ### Testing with `cds repl`
 
@@ -1124,7 +1117,7 @@ if (touched.length) await UPSERT (touched).into (Flights)
 
 #### Generic Implementation
 
-While the above is a valid implementation for data replication, it is specific to the `Flights` entity, which means we would need to write similar code for each entity we want to replicate. Therefore, we actually implemented a more generic solution for data federation in xtravels, which automatically kicks in on any entity tagged with the `@federated` annotated, which we already used in our [consumption views](#consumption-views):
+While the above is a valid implementation for data replication, it is specific to the `Flights` entity, which means we would need to write similar code for each entity we want to replicate. Therefore, we actually implemented a more generic solution for data federation in xtravels, which automatically kicks in on any entity tagged with the `@federated` annotation, which we already used in our [consumption views](#consumption-views):
 
 ::: code-group
 ```cds [apis/capire/xflights.cds]
@@ -1147,7 +1140,7 @@ Learn more about that generic solution in the [_CAP-level Data Federation_](data
 
 ### Delegation
 
-Even with [data federation](#data-federation) in place, there are still several scenarios where we need to reach out to remote services on demand. Value helps are a prime example for that; for example, to select `Customers` from a drop-down list when creating new travels. Although we could serve that from replicated data as well, this would require replicating **_all_** relevant customer data locally, which is often overkill.
+Even with [data federation](#data-federation) in place, there are still several scenarios where we need to reach out to remote services on demand. For example, a value help lets us select `Customers` from a drop-down list when creating new travels. Although we could serve that from replicated data as well, this would require replicating **_all_** relevant customer data locally, which is often overkill.
 
 The code below shows how we simply delegate value help requests for `Customers` in xtravels to the connected S/4 service:
 
@@ -1184,7 +1177,7 @@ This issues a `READ` request to the local `TravelService.Customers` entity, whic
 ]
 ```
 
-See the log output of in the first terminal where we `cds mock`ed the S/4 service to observe the translated OData request being received by the remote service:
+See the log output in the first terminal where we `cds mock`ed the S/4 service to observe the translated OData request being received by the remote service:
 
 ```zsh
 [odata] - GET /odata/v4/s4-business-partner/A_BusinessPartner {
@@ -1288,9 +1281,9 @@ await s4.read(Customers).columns`{ ID, Name }`
 
 
 
-### Outboxed Emits
+### Transactional Outbox {#outboxed-emits}
 
-Use [_transactional outbox_](../../guides/events/event-queues) for write operations, which you want to take place reliably, but don't need the results in your current execution context. As in this event hander example:
+Use the [_transactional outbox_](../../guides/events/event-queues) for write operations that should take place reliably but whose results you don't need in the current execution context. In this event handler, we queue a `ReserveSeats` action call:
 
 ::: code-group
 ```js :line-numbers=30 [srv/travel-service.js]
@@ -1304,10 +1297,10 @@ this.after ('SAVE', Travels, ({ Bookings=[] }) => {
 ```
 :::
 
-- Line 29 – We create an _outboxed_ version of the connected xflights service.
-- Line 34 – We use that outboxed service to send events to the xflights service.
+- Line 30 – We create an _outboxed_ version of the connected xflights service.
+- Line 34 – We use that outboxed service to queue a `ReserveSeats` action call.
 
-This creates ultimate resilience, as the events are stored in a local outbox table within the same transaction as the `SAVE` operation on `Travels`. A separate process then takes care of reliably forwarding those events to the xflights service, retrying in case of failures, etc.
+The requests are stored in a local outbox table within the same transaction as the `SAVE` operation on `Travels`. After commit, a background runner dispatches them to xflights and retries failures according to its configuration. Queued calls don't return an immediate result from the remote service.
 
 
 
