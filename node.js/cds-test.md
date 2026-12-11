@@ -235,12 +235,12 @@ cds.test = (...args) => (new Test).run(...args)
 
 ### .defaults {.property}
 
-This property provides default values for HTTP requests, which can be set like this:
+This property of the instance returned by [`cds.test()`](#cdstest) provides default values for HTTP requests, which can be set like this:
 
 ```js
-const { defaults } = cds.test
+const { defaults } = cds.test()
 defaults.auth = { username: 'alice', password: '...' }
-defaults.validateStatus = status => status >= 500
+defaults.validateStatus = status => status < 500 // assert 4xx responses instead of throwing
 ```
 
 To stay portable across different HTTP clients, it's recommended to only use these options, which cds.test supports across all clients:
