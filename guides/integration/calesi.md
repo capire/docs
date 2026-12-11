@@ -889,7 +889,7 @@ xflights.on ('Flights.Updated', async msg => { ... })
 ```
 - Line 1 – queries the xflights service for updated flights since the last sync
 - Line 2 – calls a custom action of the xflights service (synchronously).
-- Line 3 – emits an asynchronous events on the xflights provider service.
+- Line 3 – emits an asynchronous event on the xflights provider service.
 - Line 4 – subscribes an event handler to events from the xflights service.
 
 The [`srv.send(<request>)`](../../node.js/core-services#srv-send-request) method – and its [_REST-style_ derivatives](../../node.js/core-services#rest-style-api) – is the most flexible option, as it allows to send all kinds of requests to all kinds of services – including non-CAP services, and non-OData services, down to very technical services, for which no API schema might exist at all.
