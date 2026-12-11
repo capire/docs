@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "commonjs",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "node_modules/@cap-js/cds-types/**/*.d.ts",
+    "node_modules/@sap/cds-dk/lib/build/index.js",
+    "node_modules/@sap/cds-dk/lib/build/plugins/plugin.js"
+  ],
+  "exclude": []
+}

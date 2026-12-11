@@ -3,6 +3,7 @@ import { EnhanceAppContext } from 'vitepress';
 import Layout from './Layout.vue';
 import IndexList from './components/IndexList.vue';
 import StatusBadge from './components/StatusBadge.vue';
+import TypeScriptReference from './components/TypeScriptReference.vue';
 import Alpha from './components/Alpha.vue';
 import Beta from './components/Beta.vue';
 import GA from './components/GA.vue';
@@ -29,6 +30,7 @@ export default {
     ctx.app.component('Config', CfgInspect)
     ctx.app.component('IndexList', IndexList)
     ctx.app.component('StatusBadge', StatusBadge)
+    ctx.app.component('TypeScriptReference', TypeScriptReference)
     ctx.app.component('Alpha', Alpha)
     ctx.app.component('Beta', Beta)
     ctx.app.component('GA', GA)

@@ -13,25 +13,9 @@ description: >
 
 
 
-## cds. serve (...) {.method}
-
-
+## cds. serve (...) <TypeScriptReference class="ignore-header" href="/node.js/types/@cap-js.cds-types.dist.cds-types.@sap.cds.Function.serve" /> {.method #cds-serve-}
 
 Use `cds.serve()` to construct service providers from the service definitions in corresponding CDS models.
-
-Declaration:
-
-```ts:no-line-numbers
-async function cds.serve (
-  service        : 'all' | string | cds.Service | typeof cds.Service,
-  options        : { service = 'all', ... }
-) .from ( model  : string | CSN )         // default: cds.model
-  .to ( protocol : string | 'rest' | 'odata' | 'odata-v2' | 'odata-v4' | ... )
-  .at ( path     : string )
-  .in ( app      : express.Application )  // default: cds.app
-.with ( impl     : string | function | cds.Service | typeof cds.Service )
-```
-
 
 ##### Common Usages:
 
@@ -103,7 +87,7 @@ If you just want to add some additional middleware, it's recommended to bootstra
 
 
 
-### .from <i> (model) </i> {#from .method}
+### .from <i> (model) </i> <TypeScriptReference class="ignore-header" href="/node.js/types/@cap-js.cds-types.dist.cds-types.@sap.cds.Interface.cds_serve_fluent#api-from" /> {#from .method}
 
 Allows to determine the CDS models to fetch service definitions from, which can be specified as one of:
 
@@ -123,7 +107,7 @@ cds.serve('all').from(csn)...
 
 
 
-### .to <i> (protocol) </i> {#to .method}
+### .to <i> (protocol) </i> <TypeScriptReference class="ignore-header" href="/node.js/types/@cap-js.cds-types.dist.cds-types.@sap.cds.Interface.cds_serve_fluent#api-to" /> {#to .method}
 
 Allows to specify the protocol through which to expose the service. Currently supported values are:
 
@@ -135,7 +119,7 @@ Allows to specify the protocol through which to expose the service. Currently su
 
 
 
-### .at <i> (path) </i> {#at .method}
+### .at <i> (path) </i> <TypeScriptReference class="ignore-header" href="/node.js/types/@cap-js.cds-types.dist.cds-types.@sap.cds.Interface.cds_serve_fluent#api-at" /> {#at .method}
 
 Allows to programmatically specify the mount point for the service.
 
@@ -153,7 +137,7 @@ service CatalogService {...}           //> served at: /catalog
 ```
 
 
-### .in <i> ([express app](https://expressjs.com/api.html#app)) </i> {#in .method}
+### .in <i> ([express app](https://expressjs.com/api.html#app)) </i> <TypeScriptReference class="ignore-header" href="/node.js/types/@cap-js.cds-types.dist.cds-types.@sap.cds.Interface.cds_serve_fluent#api-in" /> {#in .method}
 
 Adds all service providers as routers to the given [express app](https://expressjs.com/api.html#app).
 
@@ -167,7 +151,7 @@ app.listen()
 
 
 
-### .with <i> (impl) </i> {#with .method}
+### .with <i> (impl) </i> <TypeScriptReference class="ignore-header" href="/node.js/types/@cap-js.cds-types.dist.cds-types.@sap.cds.Interface.cds_serve_fluent#api-with" /> {#with .method}
 
 Allows to specify a function that adds [event handlers] to the service provider, either as a function or as a string referring to a separate node module containing the function.
 
