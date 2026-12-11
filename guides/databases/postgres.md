@@ -624,9 +624,7 @@ When you have a SaaS application, upgrade all your tenants using the [deployer a
 
 ## Initial Data from Classpath Resources in CAP Java { #csv-from-classpath }
 
-By default, CAP Java reads initial data from _.csv_ files in the `db/data` or `db/csv` folders on the file system. Once you package the application as a JAR and run it against PostgreSQL, though, those folders usually aren't around anymore. The files may be in the archive, but the runtime has no file system path to look for them.
-
-To solve this, you can point the CSV loader at the classpath instead. Just prefix an entry in `cds.dataSource.csv.paths` with `classpath:`, the same way you do for `default-env.json` or in plain Spring Boot configuration:
+CAP Java reads _.csv_ files from the `db/data` and `db/csv` folders on the file system. When you run a packaged JAR against PostgreSQL, those folders usually don't exist. In that case, load the files from the classpath by prefixing an entry in `cds.dataSource.csv.paths` with `classpath:`:
 
 ```yaml
 cds:
@@ -637,14 +635,11 @@ cds:
         - classpath:db/data/**
 ```
 
-Two things are worth pointing out here:
-
-- `initializationMode` defaults to `embedded`, which never kicks in for PostgreSQL. Set it to `always`, ideally in the profile you use for PostgreSQL.
-- Setting `paths` replaces the default list. If you still want to pick up files from the file system during local development, add those entries back next to the `classpath:` one.
+`initializationMode` defaults to `embedded`, which doesn't apply to PostgreSQL. Set it to `always`, ideally in your PostgreSQL profile. `paths` replaces the default list. Add file system paths back if you still need them locally.
 
 ### Getting the Files onto the Classpath
 
-The loader can only find what's actually on the classpath, so make sure your _.csv_ files end up in the built artifact. The easiest way is to copy them over as Maven resources in your _srv/pom.xml_:
+Copy your _.csv_ files into the JAR as Maven resources in _srv/pom.xml_:
 
 ```xml
 <build>
@@ -662,28 +657,26 @@ The loader can only find what's actually on the classpath, so make sure your _.c
 ```
 
 ::: warning Keep the default resources folder
-Once you declare a `<resources>` section, Maven no longer adds _src/main/resources_ on its own. Keep it in the list, otherwise your _application.yaml_ won't make it into the JAR.
+A custom `<resources>` section replaces Maven's default, so list _src/main/resources_ explicitly. Otherwise, _application.yaml_ is missing from the JAR.
 :::
 
-CSV files coming from Maven dependencies, for example a reuse package with code lists, are on the classpath anyway. A `classpath:` entry picks them up just like your own files, without any copying.
+CSV files from Maven dependencies are already on the classpath and need no copying.
 
 ### How the Paths Are Resolved
 
-The rules are the same as for file system paths, with a few details specific to the classpath:
+| Path                   | Loads                                            |
+| ---------------------- | ------------------------------------------------ |
+| `classpath:db/data`    | _.csv_ files directly inside `db/data`           |
+| `classpath:db/data/**` | _.csv_ files inside `db/data` and its subfolders |
+| `classpath:**`         | _.csv_ files anywhere on the classpath           |
 
-| Path                    | Loads                                                        |
-|-------------------------|--------------------------------------------------------------|
-| `classpath:db/data`     | _.csv_ files directly inside `db/data`, without subfolders   |
-| `classpath:db/data/**`  | _.csv_ files inside `db/data` and all its subfolders         |
-| `classpath:**`          | _.csv_ files anywhere on the classpath                       |
+- A leading `/` is ignored.
+- Only files with the suffix from `cds.dataSource.csv.fileSuffix` (default `.csv`) are loaded. The file name determines the entity.
+- If a resource name occurs more than once on the classpath, only the first one is loaded.
+- Class folders, JARs, and nested JARs in Spring Boot executable JARs are supported.
 
-- A leading `/` doesn't matter. `classpath:/db/data/**` and `classpath:db/data/**` mean the same thing.
-- Only files with the configured suffix are considered (`cds.dataSource.csv.fileSuffix`, `.csv` by default). As usual, the file name decides which entity gets filled.
-- If the same resource name shows up more than once on the classpath, for example in two JARs, only the first one is loaded. That's the same "first one wins" rule you know from `ClassLoader.getResource()`.
-- This works for exploded class folders, regular JARs, and the nested JARs inside a Spring Boot executable JAR.
-
-::: tip Be specific with `classpath:**`
-`classpath:**` scans everything, including every dependency you have. That might pull in CSV files you didn't expect. A narrower path like `classpath:db/data/**` is almost always the better choice.
+::: tip Avoid `classpath:**`
+It scans all dependencies and might pick up unexpected CSV files. Prefer a specific path like `classpath:db/data/**`.
 :::
 
 ### What Happens at Startup
@@ -701,12 +694,12 @@ flowchart TD
     G --> H[Write the rows to the database]
 ```
 
-The classpath is scanned only once, no matter how many `classpath:` entries you have. Files are then imported one by one, and by default each file gets its own changeset. If a file can't be imported, the runtime skips it and moves on with the next one. Set `cds.dataSource.csv.singleChangeset: true` if you'd rather have all files imported in one go.
+Each file is imported in its own changeset. Files that fail to import are skipped. To import all files in one changeset, set `cds.dataSource.csv.singleChangeset: true`.
 
-::: warning Schema first, data second
-The CSV loader only writes data. It doesn't create tables. The schema has to be in place before the application starts, whether through [`cds deploy`](#using-cds-deploy), a [deployer app](#with-a-deployer-app), or [Liquibase](#using-liquibase-in-cap-java).
+::: warning Schema first
+The CSV loader doesn't create tables. Deploy the schema first, using [`cds deploy`](#using-cds-deploy), a [deployer app](#with-a-deployer-app), or [Liquibase](#using-liquibase-in-cap-java).
 :::
 
 ::: tip Production data
-Because `always` imports the files on every start, this is a good fit for code lists and similar data that ships with your application. For data your users enter or change at runtime, it's usually better to use a proper migration, for example a Liquibase change set.
+With `always`, the files are imported on every start. Use this for code lists and other data that ships with the application, not for data that users change.
 :::
