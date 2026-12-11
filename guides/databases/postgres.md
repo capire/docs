@@ -621,3 +621,92 @@ When you have a SaaS application, upgrade all your tenants using the [deployer a
 [Multitenancy](../multitenancy/index.md) and [extensibility](../extensibility/index.md) aren't yet supported on PostgreSQL.
 
 :::
+
+## Initial Data from Classpath Resources in CAP Java { #csv-from-classpath }
+
+By default, CAP Java reads initial data from _.csv_ files in the `db/data` or `db/csv` folders on the file system. Once you package the application as a JAR and run it against PostgreSQL, though, those folders usually aren't around anymore. The files may be in the archive, but the runtime has no file system path to look for them.
+
+To solve this, you can point the CSV loader at the classpath instead. Just prefix an entry in `cds.dataSource.csv.paths` with `classpath:`, the same way you do for `default-env.json` or in plain Spring Boot configuration:
+
+```yaml
+cds:
+  dataSource:
+    csv:
+      initializationMode: always
+      paths:
+        - classpath:db/data/**
+```
+
+Two things are worth pointing out here:
+
+- `initializationMode` defaults to `embedded`, which never kicks in for PostgreSQL. Set it to `always`, ideally in the profile you use for PostgreSQL.
+- Setting `paths` replaces the default list. If you still want to pick up files from the file system during local development, add those entries back next to the `classpath:` one.
+
+### Getting the Files onto the Classpath
+
+The loader can only find what's actually on the classpath, so make sure your _.csv_ files end up in the built artifact. The easiest way is to copy them over as Maven resources in your _srv/pom.xml_:
+
+```xml
+<build>
+  <resources>
+    <resource>
+      <directory>src/main/resources</directory>
+    </resource>
+    <resource>
+      <directory>${project.basedir}/../db/data</directory>
+      <targetPath>db/data</targetPath>
+    </resource>
+  </resources>
+  ...
+</build>
+```
+
+::: warning Keep the default resources folder
+Once you declare a `<resources>` section, Maven no longer adds _src/main/resources_ on its own. Keep it in the list, otherwise your _application.yaml_ won't make it into the JAR.
+:::
+
+CSV files coming from Maven dependencies, for example a reuse package with code lists, are on the classpath anyway. A `classpath:` entry picks them up just like your own files, without any copying.
+
+### How the Paths Are Resolved
+
+The rules are the same as for file system paths, with a few details specific to the classpath:
+
+| Path                    | Loads                                                        |
+|-------------------------|--------------------------------------------------------------|
+| `classpath:db/data`     | _.csv_ files directly inside `db/data`, without subfolders   |
+| `classpath:db/data/**`  | _.csv_ files inside `db/data` and all its subfolders         |
+| `classpath:**`          | _.csv_ files anywhere on the classpath                       |
+
+- A leading `/` doesn't matter. `classpath:/db/data/**` and `classpath:db/data/**` mean the same thing.
+- Only files with the configured suffix are considered (`cds.dataSource.csv.fileSuffix`, `.csv` by default). As usual, the file name decides which entity gets filled.
+- If the same resource name shows up more than once on the classpath, for example in two JARs, only the first one is loaded. That's the same "first one wins" rule you know from `ClassLoader.getResource()`.
+- This works for exploded class folders, regular JARs, and the nested JARs inside a Spring Boot executable JAR.
+
+::: tip Be specific with `classpath:**`
+`classpath:**` scans everything, including every dependency you have. That might pull in CSV files you didn't expect. A narrower path like `classpath:db/data/**` is almost always the better choice.
+:::
+
+### What Happens at Startup
+
+```mermaid
+flowchart TD
+    A[Application starts] --> B{initializationMode}
+    B -- "never or embedded" --> Z[No CSV import]
+    B -- always --> C[Go through cds.dataSource.csv.paths]
+    C --> D{"Path starts with classpath: ?"}
+    D -- yes --> E["Scan the classpath once for all classpath: entries"]
+    D -- no --> F[Look up the folder on the file system]
+    E --> G[Map each file to an entity by its name]
+    F --> G
+    G --> H[Write the rows to the database]
+```
+
+The classpath is scanned only once, no matter how many `classpath:` entries you have. Files are then imported one by one, and by default each file gets its own changeset. If a file can't be imported, the runtime skips it and moves on with the next one. Set `cds.dataSource.csv.singleChangeset: true` if you'd rather have all files imported in one go.
+
+::: warning Schema first, data second
+The CSV loader only writes data. It doesn't create tables. The schema has to be in place before the application starts, whether through [`cds deploy`](#using-cds-deploy), a [deployer app](#with-a-deployer-app), or [Liquibase](#using-liquibase-in-cap-java).
+:::
+
+::: tip Production data
+Because `always` imports the files on every start, this is a good fit for code lists and similar data that ships with your application. For data your users enter or change at runtime, it's usually better to use a proper migration, for example a Liquibase change set.
+:::
