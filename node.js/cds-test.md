@@ -300,6 +300,15 @@ let { data } = await GET('/browse/Books')
 let { data } = await GET `/browse/Books`
 ```
 
+#### Response Body
+
+Responses provide the parsed response body as `data`, as known from Axios, as well as `body` as an alias. Use `body` to avoid `data.data` with protocols wrapping results in a `data` property, such as [HCQL](../guides/protocols/hcql):
+
+```js
+let { body } = await GET('/hcql/browse/Books')
+expect (body.data) .to.be.an ('array')
+```
+
 #### Authentication
 
 You can set the _Authentication_ header for individual requests like this:
