@@ -136,6 +136,22 @@ cds.on('served', async ()=>{
 })
 ```
 
+### Why do I get a `MaxListenersExceededWarning`? {#max-listeners-exceeded}
+
+By default, Node.js emits this warning when more than 10 listeners are registered on the same emitter.
+During startup, this warning can occur when more listeners are registered on `cds`, for example for `served`.
+The risk of a memory leak is low unless you add additional listeners at runtime, for example in a loop or in response to external calls.
+
+To suppress the warning, increase the limit in a [custom `server.js`](../node.js/cds-server#custom-serverjs):
+
+```js [server.js]
+const cds = require('@sap/cds')
+cds.setMaxListeners(20) // adjust to the observed count
+module.exports = cds.server
+```
+
+[Learn more about CDS lifecycle events.](../node.js/cds-facade#lifecycle-events){.learn-more}
+
 ### Why does my app not show up in Dynatrace?
 
 Requirements:
