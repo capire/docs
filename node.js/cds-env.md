@@ -409,7 +409,7 @@ The profile is determined at bootstrap time as follows:
 
 If the profile is not set to `production`, the `development` profile is automatically enabled.
 
-Projects can also activate profiles statically with `profile` or `profiles` in _cap.yaml_, _package.json_, or _.cdsrc.json_, for example:
+Projects can also activate profiles statically with `profile` or `profiles` in _cap.yaml_, _package.json_, _.cdsrc.json_, or _.cdsrc.yaml_, for example:
 
 ::: code-group
 ```yaml [cap.yaml]
