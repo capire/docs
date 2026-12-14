@@ -104,9 +104,39 @@ To follow this guide verbatim, rename the base app to match the Node.js sample:
 npm pkg set name='@capire/xtravels' --prefix xtravels
 ```
 
-This change is local to your workspace. If you later pull upstream updates to `xtravels-java`, the name in `package.json` will be reset and you'll need to run this command again.
+This change is local to your workspace. If you later pull upstream updates to `xtravels-java`, the name in `package.json` will be reset, and you'll need to run this command again.
 
 Whenever a `cds` command modifies Java project files, run `mvn spotless:apply` before the next `mvn` invocation to keep formatting consistent. The Spotless plugin is optional — you can remove it or replace it with your own formatter preference.
+
+Extensibility also requires your MTX sidecar to be configured with mocked authentication. Add the following to `xtravels/mtx/sidecar/package.json`:
+
+```json
+"cds": {
+  "profiles": ["mtx-sidecar", "java"],
+  "requires": {
+    "auth": {
+      "kind": "mocked"
+    }
+  }
+}
+```
+
+`cds add multitenancy` adds a `with-mtx` Spring profile to `xtravels/srv/src/main/resources/application.yaml`. Update its sidecar URL to include `yves` as the internal user:
+
+```yaml
+---
+cds:
+  multi-tenancy:
+    sidecar:
+      url: http://yves:@localhost:4005/ # [!code focus]
+spring:
+  config:
+    activate:
+      on-profile: with-mtx
+```
+
+`yves` is the internal user with which the application authenticates itself against the sidecar.
+
 :::
 
 ## As a SaaS Provider { #prep-as-provider }
