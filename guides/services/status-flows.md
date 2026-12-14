@@ -93,6 +93,8 @@ entity TravelStatus {
 > [!tip] Combine with @readonly and default
 >
 > Consider making the status element `@readonly` to prevent clients from setting or modifying them in unmanaged ways. In addition, a `default` value can be specified for new entries.
+>
+> We recommend modeling an **explicit default (initial) status**: new entries always carry a concrete state instead of `null`. This also matters for resets: a target state of `null` is not supported (see [@to: target state](#to-target-state)). A dedicated initial state such as `#Open` gives transitions a concrete state to return to.
 
 
 
@@ -106,9 +108,12 @@ In an entity with a designated `@flow.status` element, add the `@from` annotatio
 @from: #Open action acceptTravel(); // equivalent
 ```
 
-Use the enum symbols defined with the designated status elements such as `#Open` in the example above. You can also use the raw values such as `'O'`, but using enum symbols is recommended for better readability.
+Use the enum symbols defined with the designated status element, such as `#Open` in the example above. Raw status values such as `'O'` are rejected by the compiler.
 
 When the action is invoked, the current state of the entity is validated against the states defined in `@from`. If the current state does not match any of the defined states, the action execution is rejected.
+
+> [!note] Matching entries with no status
+> To make an action available on entries whose status is `null`, include `null` as an entry **in the list**: `@from: [#Open, null]` (or `@from: [null]` to match only null-status entries). Always use the list form. A bare `@from: null` is interpreted as *no* `@from` annotation: it imposes no restriction and does not round-trip reliably across CAP runtimes. We recommend modeling an explicit [default status](#flowstatus-element) so entries always carry a concrete state and `null` entries become unnecessary.
 
 
 
@@ -120,9 +125,12 @@ Add the `@to` annotation to a bound action of a flow-controlled entity to define
 @from: [#Open] @to: #Accepted action acceptTravel();
 ```
 
-Use the enum symbols defined with the designated status elements such as `#Open` in the example above. You can also use the raw values such as `'O'`, but using enum symbols is recommended for better readability.
+Use the enum symbols defined with the designated status element, such as `#Open` in the example above. Raw status values such as `'O'` are rejected by the compiler.
 
 At runtime, after the action execution, the status element of the entity is automatically updated to the target state defined in `@to`.
+
+> [!note] No target state of `null`
+> A bare `@to: null` is interpreted as *no* `@to` annotation — it performs no transition. You cannot use it to "reset" a flow to an empty status. Model an explicit initial state (for example, `#Open`) and transition to it with `@to: #Open`.
 
 
 
