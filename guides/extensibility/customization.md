@@ -423,17 +423,6 @@ Use three terminals for this setup: one for the sidecar, one for the host, and o
 
   :::
 
-  ::: tip Java: skip initial load
-  If your app performs an initial data load at startup (e.g. via `ApplicationLifecycleService`), it will fail in `with-mtx` mode because no tenant context is available yet. Add `skip-initial-load=true` to your `application.yaml` under the `with-mtx` profile as a workaround:
-
-  ```yaml [application.yaml]
-  ---
-  spring:
-    config.activate.on-profile: with-mtx
-  skip-initial-load: true
-  ```
-  :::
-
   The host serves the SaaS app on **:4114** (Node.js) or **:8080** (Java).
 
   3. Prepare and run the extension. Open a third terminal in `xtravels-ext`. Use it for the subscription, pull, and install commands below, and later for standalone `cds watch`.
