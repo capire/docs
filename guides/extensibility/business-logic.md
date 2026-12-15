@@ -77,8 +77,6 @@ The base app's `npm add @sap/cds-oyster` already hoisted `@sap/cds-oyster` to th
 ::: tip Java
 In the Java setup `mtx/sidecar` **is** a workspace member of `xtravels`, so this restriction does not apply. Run `npm install` from `xtravels/` after editing `mtx/sidecar/package.json` to hoist the new dependency.
 :::
-:::
-
 
 The plugin configures the **sandbox runtime** through `cds.requires.code-extensibility`. It uses **mocked** execution for standalone local development and **wasm** for multitenant execution. The `TravelExtensionService` declared in the next step is the service exposed in the application model.
 
@@ -89,6 +87,8 @@ cds env get requires.code-extensibility --profile with-mtx
 ```
 
 The output includes `sandbox: "wasm"`. See [The Sandbox](#sandbox) for the engine behavior.
+
+In Java, the extensions are always executed within the WASM sandbox. 
 
 ::: details Don't hand-configure the default case
 The plugin auto-registers `cds.requires.code-extensibility` for you. Adding your own `"code-extensibility": true` block **overrides** that registration and discards the profile-aware defaults. Only add a block to *customize* limits (see [Configuration](code-extension#config)).
