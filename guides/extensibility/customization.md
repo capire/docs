@@ -101,7 +101,7 @@ mvn install
 To follow this guide verbatim, rename the base app to match the Node.js sample:
 
 ```sh
-npm pkg set name='@capire/xtravels' --prefix xtravels
+npm pkg set name='@capire/xtravels'
 ```
 
 This change is local to your workspace. If you later pull upstream updates to `xtravels-java`, the name in `package.json` will be reset, and you'll need to run this command again.
