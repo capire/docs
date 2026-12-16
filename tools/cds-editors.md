@@ -271,6 +271,7 @@ Using the CDS language server implementation, editors can provide additional sou
 
 #### And More…
 
+- Rename refactoring for CDS scalar elements (<kbd>F2</kbd> in VS Code, also available via [CLI](#cds-code))
 - Plugin framework for external handlers of annotation domains
 - Dependency graph visualization
 
@@ -444,6 +445,70 @@ By default, backup files with the _.bak_ file extension will be created. Use the
 This is on your own risk. Should there be problems data loss might occur, especially when formatting in a pre-commit hook.
 
 > We recommend adding _.bak_ to your _.gitignore_ file.
+
+### CDS Rename CLI { #cds-code }
+
+The `@sap/cds-lsp` package also provides a read-only command-line interface (`cds-code`) to calculate workspace-wide renames of CDS scalar elements and their references. It never modifies files itself and is designed for both scripting and coding agents.
+
+#### Installation
+
+Editor extensions (VS Code, IntelliJ) bundle `@sap/cds-lsp` internally for in-editor rename (<kbd>F2</kbd>) and do not add `cds-code` to your shell `PATH`.
+
+To run `cds-code` from a shell, script, or coding agent, install `@sap/cds-lsp` globally:
+
+```sh
+npm i -g @sap/cds-lsp
+```
+
+Or add it as a project devDependency (`npm i -D @sap/cds-lsp`) and invoke it via `npx cds-code`, or run it without installing using `npx`:
+
+```sh
+npx --package=@sap/cds-lsp cds-code rename --help
+```
+
+#### Usage
+
+Run `cds-code rename` from your project directory:
+
+```sh
+cds-code rename --at db/schema.cds:5:3 --to longTitle
+```
+
+- `--at FILE:LINE:CHARACTER`: Target file (relative to the project root or absolute); line and column start at 1 (UTF-16 code units, as shown in VS Code).
+- `--to NEWNAME`: Plain or delimited CDS identifier.
+- `--root PROJECT` (optional): Project directory to scan. Defaults to the current working directory.
+
+Apart from `--help`, `cds-code rename` prints one JSON object to stdout (logs go to stderr):
+
+- Exit code `0` (`status: "success"`): returns a UTF-16 `workspaceEdit`, snapshot/file SHA-256 hashes, and persistence details.
+- Exit code `1` (`status: "reject"`): returns `reason: { code, message }` and no edits.
+- Exit code `2` (`status: "error"`): technical failure, no edits.
+
+Run `cds-code rename --help` for the full command contract, exact scope, and safe edit application steps.
+
+#### Using with Coding Agents
+
+Because `cds-code rename` calculates the complete edit set from the compiled CDS model and refuses uncertain cases instead of guessing, it is well-suited for coding agents. Add this instruction to your project's agent instructions (such as `AGENTS.md`) or paste it into the chat:
+
+```md
+For workspace-wide renames of CDS scalar elements, use `cds-code rename` (or `npx --package=@sap/cds-lsp cds-code rename` if not installed globally; run `--help` first). Apply returned edits only on `status: "success"`, and ask before applying if the result has unexpected effects (such as database column or external API changes, alias insertion instead of an in-place rename, or edits to unexpected files).
+```
+
+Then ask the agent to rename an element:
+
+```md
+Rename `<element>` in `<file>` to `<newName>` using `cds-code rename`.
+```
+
+#### Scope and Limitations
+
+Editor rename and `cds-code rename` share the same calculation. They support scalar elements in entities and single-source projections (including aliases, projection chains, managed association keys, and unmanaged `ON` conditions). Renaming a declaring element updates it in place; renaming a projection field inserts an alias (`old as new`) where needed so stored source fields and independent stored projections stay unchanged.
+
+In unsupported or uncertain cases, the whole rename is rejected without returning partial edits (for example joins, computed projection items, annotation references, inheritance, name collisions, or unverified CDS configuration). Files outside the project and generated files are never edited.
+
+::: warning Effects outside CDS sources
+Edits cover only CDS sources; no runtime warning is shown. A successful rename can still change database columns, views, OData properties, or other external interfaces. Check these effects before applying edits, and update non-CDS code yourself (e.g. JavaScript/Java handlers, string references, i18n keys, or external clients).
+:::
 
 ### GitHub Integration
 
