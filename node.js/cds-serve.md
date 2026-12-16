@@ -92,7 +92,7 @@ This uses these defaults for all options:
 | cds.serve ...        | which services to construct     | `'all'` services            |
 | <i>&#8627;</i> .from | models to load definitions from | `'./srv'` folder            |
 | <i>&#8627;</i> .in   | express app to mount to         | — none —                    |
-| <i>&#8627;</i> .to   | client protocol to serve to     | `'fiori'`                   |
+| <i>&#8627;</i> .to   | client protocol to serve to     | service annotations or `'odata'` |
 | <i>&#8627;</i> .at   | endpoint path to serve at       | [`@path`](#path) or `.name` |
 | <i>&#8627;</i> .with | implementation function         | `@impl` or `._source`.js    |
 
@@ -125,13 +125,14 @@ cds.serve('all').from(csn)...
 
 ### .to <i> (protocol) </i> {#to .method}
 
-Allows to specify the protocol through which to expose the service. Currently supported values are:
+Allows to specify the protocol through which to expose the service. Use the name of a configured protocol adapter, for example:
 
-* `'rest'` plain HTTP rest protocol without any OData-specific extensions
-* `'odata'` standard OData rest protocol without any Fiori-specific extensions
-* `'fiori'` OData protocol with all Fiori-specific extensions like Draft enabled
+* `'rest'` plain HTTP REST protocol without any OData-specific extensions
+* `'odata'` OData V4 protocol
 
-**If omitted**, `'fiori'` is used as default.
+This option overrides the service's [protocol annotations](#protocol).
+
+**If omitted**, the annotations apply, defaulting to `'odata'` if none are set.
 
 
 
@@ -381,7 +382,7 @@ service CatalogService {}
 ```
 
 Note, that
-- the shortcuts `@rest`, `@odata`, `@graphql` are only supported for services served at only one protocol.
+- protocol names can be used directly as annotation shortcuts, such as `@rest`, `@odata`, and `@graphql`.
 - `@protocol` has precedence over the shortcuts.
 - `@protocol.path` has precedence over `@path`.
 - the default protocol is OData V4.
@@ -418,24 +419,40 @@ The following table shows the Node.js runtime's configuration options and their 
 
 | Flag                                         | Behavior                                 | Default |
 |----------------------------------------------|------------------------------------------|---------|
-| <Config keyOnly>cds.runtime.patch_as_upsert </Config> | Create resource if it does not yet exist   | false   |
+| <Config keyOnly>cds.runtime.patch_as_upsert</Config> | Create resource if it does not yet exist   | false   |
 | <Config keyOnly>cds.runtime.put_as_upsert</Config>     | Create resource if it does not yet exist    | true    |
 | <Config keyOnly>cds.runtime.put_as_replace</Config>   | Payload is enriched with default values  | false   |
 
 ### Custom Protocol Adapter
 
-Similar to the configuration of the GraphQL Adapter, you can plug in your own protocol.
-The `impl` property must point to the implementation of your protocol adapter.
-Additional options for the protocol adapter are provided on the same level.
+Register a custom protocol adapter:
 
-```js
-cds.env.protocols = {
-  'custom-protocol': { path: '/custom', impl: '<custom-impl.js>', ...options }
+```json
+{
+  "cds": {
+    "protocols": {
+      "example": {
+        "path": "/custom",
+        "impl": "custom-impl.js"
+      }
+    }
+  }
 }
 ```
 
-### Current Limitations
+Replace these placeholders with your protocol name and adapter implementation.
 
-- Configuration of protocols must be done programmatically.
-- Additional protocols do not respect `@protocol` annotation yet.
-- The configured protocols do not show up in the `index.html` yet.
+Here, `example` is the protocol name, used in the shortcut `@example`, in `@protocol`, or in `.to('example')`.
+
+The `impl` property must point to your protocol adapter's implementation, using a Node.js module name or an absolute file path.
+The `path` sets the URL prefix. Add adapter-specific options alongside `path` and `impl`.
+
+Expose a service through the custom protocol:
+
+```cds
+@protocol: ['odata', 'example']
+service CatalogService {}
+//> serves CatalogService at: /odata/v4/catalog and /custom/catalog
+```
+
+Configured protocols appear in CAP's [generated development index page](../get-started/bookshop#generic-indexhtml).
