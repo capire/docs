@@ -1,4 +1,5 @@
 
+# [Platform Setup](platform-setup)
 # [Deploy to Cloud Foundry](to-cf)
 # [Deploy to Kyma/K8s](to-kyma)
 # [Deploy with CI/CD](cicd)
