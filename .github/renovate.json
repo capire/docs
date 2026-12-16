@@ -27,8 +27,11 @@
       "groupName": "ESLint"
     },
     {
+      "matchManagers": ["github-actions"],
       "matchDepTypes": ["action"],
-      "groupName": "Github actions"
+      "groupName": "Github actions",
+      "pinDigests": true,
+      "automerge": false
     },
     {
       "matchFileNames": [ "**/*.md" ],
