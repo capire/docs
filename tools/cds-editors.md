@@ -271,7 +271,7 @@ Using the CDS language server implementation, editors can provide additional sou
 
 #### And More…
 
-- Rename refactoring for CDS scalar elements (<kbd>F2</kbd> in VS Code, also available via [CLI](#cds-code))
+- Rename refactoring for CDS scalar elements (*Rename Symbol* in VS Code, also available via [CLI](#cds-code))
 - Plugin framework for external handlers of annotation domains
 - Dependency graph visualization
 
@@ -452,7 +452,7 @@ The `@sap/cds-lsp` package also provides a read-only command-line interface (`cd
 
 #### Installation
 
-Editor extensions (VS Code, IntelliJ) bundle `@sap/cds-lsp` internally for in-editor rename (<kbd>F2</kbd>) and do not add `cds-code` to your shell `PATH`.
+Editor extensions (VS Code, IntelliJ) bundle `@sap/cds-lsp` internally for in-editor rename (*Rename Symbol*) and do not add `cds-code` to your shell `PATH`.
 
 To run `cds-code` from a shell, script, or coding agent, install `@sap/cds-lsp` globally:
 
@@ -460,7 +460,7 @@ To run `cds-code` from a shell, script, or coding agent, install `@sap/cds-lsp` 
 npm i -g @sap/cds-lsp
 ```
 
-Or add it as a project devDependency (`npm i -D @sap/cds-lsp`) and invoke it via `npx cds-code`, or run it without installing using `npx`:
+Or run it without installing using `npx`:
 
 ```sh
 npx --package=@sap/cds-lsp cds-code rename --help
@@ -488,7 +488,7 @@ Run `cds-code rename --help` for the full command contract, exact scope, and saf
 
 #### Using with Coding Agents
 
-Because `cds-code rename` calculates the complete edit set from the compiled CDS model and refuses uncertain cases instead of guessing, it is well-suited for coding agents. Add this instruction to your project's agent instructions (such as `AGENTS.md`) or paste it into the chat:
+Because `cds-code rename` calculates the complete edit set from the compiled CDS model and refuses uncertain cases instead of guessing, it is well-suited for coding agents. If you don't use CAP skills, you can paste this instruction into the chat (or add it to your agent instructions):
 
 ```md
 For workspace-wide renames of CDS scalar elements, use `cds-code rename` (or `npx --package=@sap/cds-lsp cds-code rename` if not installed globally; run `--help` first). Apply returned edits only on `status: "success"`, and ask before applying if the result has unexpected effects (such as database column or external API changes, alias insertion instead of an in-place rename, or edits to unexpected files).
