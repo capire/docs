@@ -565,6 +565,32 @@ public int countStock(int id) {
 
 See [Class JdbcTemplate](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/core/JdbcTemplate.html) for more details.
 
+#### Using Session Context Variables { #native-sql-session-context }
+
+Native SQL doesn't see CAP's session context variables by default. This matters when your SQL accesses views that depend on them, for example on the user's locale or tenant. Call `ensureCdsSessionContext()` in your [event handler](../event-handlers/) before running the statement to set these variables on the current transaction's connection:
+
+```java
+@Autowired
+PersistenceService persistenceService;
+
+@Autowired
+JdbcTemplate jdbcTemplate;
+
+@On(event = CqnService.EVENT_READ, entity = Books_.CDS_NAME)
+public void readLocalizedBooks(CdsReadEventContext context) {
+persistenceService.ensureCdsSessionContext();
+List<Map<String, Object>> books = jdbcTemplate.queryForList(
+    "SELECT ID, title FROM localized_Books"); // view depends on session context
+...
+}
+```
+
+The method is intended to be used inside CAP Java event handlers, where a [ChangeSet Context](../event-handlers/changeset-contexts) is active. It can be called repeatedly to refresh the variables. The `JdbcTemplate` must use the `DataSource` and transaction manager of the Persistence Service.
+
+::: warning Enforces a transaction
+`ensureCdsSessionContext()` marks the current ChangeSet Context as transactional and begins its transaction right away. The database connection is held until the ChangeSet is closed, so [avoiding transactions](../event-handlers/changeset-contexts#avoid-transactions) isn't possible after calling it.
+:::
+
 
 ### Using CQL with a Static CDS Model { #staticmodel}
 
