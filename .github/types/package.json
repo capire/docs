@@ -1,0 +1,9 @@
+{
+  "name": "type-reference-sources",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cap-js/cds-types": "0.20.0",
+    "@sap/cds-dk": "10.2.1"
+  }
+}

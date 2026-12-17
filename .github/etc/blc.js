@@ -5,6 +5,7 @@ import { spawn } from 'child_process'
 import { readdirSync, existsSync, readFileSync } from 'fs'
 import { dirname, join, normalize } from 'path'
 import { parseArgs } from 'node:util'
+import { typePagesAvailable } from '../../.vitepress/lib/type-links.js'
 
 const { Bright,Dim,Reset, foreground:{
     Red, Yellow, Green
@@ -70,7 +71,7 @@ const { values, positionals } = parseArgs({
     allowPositionals: true,
 })
 
-const urlExcludes = values.public ? urlExcludesPublicRepo : urlExcludesBase
+const urlExcludes = [...(values.public ? urlExcludesPublicRepo : urlExcludesBase)]
 
 let [base] = positionals
 const repoRoot = process.cwd()
@@ -81,6 +82,10 @@ const sourceFolders = readdirSync(repoRoot, { withFileTypes: true })
 // Build a set of URL paths that are directory-backed (have index.html)
 // so we know when to add trailing slash for correct relative URL resolution.
 const distDir = '.vitepress/dist'
+if (!typePagesAvailable(base, distDir)) {
+    urlExcludes.push(/\/node\.js\/types(?:\/|$)/)
+    console.log('Type-reference links are deferred until the documentation build has generated their pages.')
+}
 const dirPages = new Set()
 function scanDirs(dir, prefix) {
     try {
