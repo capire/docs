@@ -165,6 +165,9 @@ Beside the scope, restrictions can limit access to resources with regards to *di
 - The [roles](cap-users#roles) of the user (who?)
 - [Filter-condition](#instance-based-auth) on instances to operate on (which?)
 
+> [!tip] Keep access control separate
+> Put `@requires` and `@restrict` annotations in separate `access-control.cds` file alongside the respective service. Use `annotate` statements to keep authorization policy separate from the service interface.
+
 ### @requires { #requires}
 
 You can use the `@requires` annotation to control which (pseudo-)role a user requires to access a resource:
@@ -203,6 +206,11 @@ The following values are supported:
 - The `to` property lists all [user roles](cap-users#roles) or [pseudo roles](cap-users#pseudo-roles) that the privilege applies to. Note that the `any` pseudo-role applies for all users and is the default if no value is provided.
 
 - The `where`-clause can contain a Boolean expression in [CQL](../../cds/cql)-syntax that filters the instances that the event applies to. As it allows user values (name, attributes, etc.) and entity data as input, it's suitable for *dynamic authorizations based on the business domain*. Supported expressions and typical use cases are presented in [instance-based access control](#instance-based-auth).
+
+Prefer expression-valued conditions such as `where: (instructor.userId = $user.id)` over string-valued conditions.
+
+> [!tip] Query scope versus authorization policy
+> Use an ordinary service query `where` clause when an entity intrinsically represents only the current user's records for every consumer of that interface. Keep role- or operation-dependent access in `@restrict.where`. Do not mechanically move ownership predicates into query filters: a query filter also limits administrators, whereas an additional authorization privilege can allow broader access. Verify the exposed reads, writes and actions; query scope alone is not a complete authorization policy.
 
 A privilege is met, if and only if **all properties are fulfilled** for the current request. In the following example, orders can only be read by an `Auditor` who meets `AuditBy` element of the instance:
 

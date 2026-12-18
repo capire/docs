@@ -30,16 +30,16 @@ using { TravelService } from './travel-service';
 annotate TravelService.Travels with {
 
   Description @assert: (case
-    when length(Description) < 3 then 'Description too short'
+    when length(Description) < 3 then 'ASSERT_DESCRIPTION_TOO_SHORT'
   end);
 
   Agency @mandatory @assert: (case
-    when not exists Agency then 'Agency does not exist'
+    when not exists Agency then 'ASSERT_AGENCY_EXISTS'
   end);
 
   Customer @assert: (case
-    when Customer is null then 'Customer must be specified'
-    when not exists Customer then 'Customer does not exist'
+    when Customer is null then 'ASSERT_CUSTOMER_REQUIRED'
+    when not exists Customer then 'ASSERT_CUSTOMER_EXISTS'
   end);
 
   BeginDate @mandatory @assert: (case
@@ -55,12 +55,24 @@ annotate TravelService.Travels with {
 }
 ```
 
+```properties [srv/_i18n/messages.properties]
+ASSERT_DESCRIPTION_TOO_SHORT=Description too short
+ASSERT_AGENCY_EXISTS=Agency does not exist
+ASSERT_CUSTOMER_REQUIRED=Customer must be specified
+ASSERT_CUSTOMER_EXISTS=Customer does not exist
+ASSERT_BEGINDATE_BEFORE_ENDDATE=Begin date must be before end date
+ASSERT_BOOKINGS_IN_TRAVEL_PERIOD=All bookings must be within travel period
+ASSERT_BOOKING_FEE_NON_NEGATIVE=Booking fee must be non-negative
+```
+
 :::
 
 > [!tip]
 > **BEST PRACTICES** applied here
 >
 > **Separation of Concerns** – always put secondary concerns, such as  constraints in this case, into separate files as in the example, instead of polluting your core service definitions.
+>
+> **Stable error codes and localization** – prefer message keys in `then` branches and provide their texts in the service's message bundle. Literal messages are also supported, as shown in the syntax examples below.
 >
 > **Concise and comprehensible** – in contrast to imperative coding, constraints expressed in expression languages as shown here are easy to read and understand.
 >
@@ -86,16 +98,16 @@ The automatically compiled and executed validation query would look like that (i
 SELECT from TravelService.Travels {
 
   (case
-    when length(Description) < 3 then 'Description too short'
+    when length(Description) < 3 then 'ASSERT_DESCRIPTION_TOO_SHORT'
   end) as Description,
 
   (case
-    when not exists Agency then 'Agency does not exist'
+    when not exists Agency then 'ASSERT_AGENCY_EXISTS'
   end) as Agency,
 
   (case
-    when Customer is null then 'Customer must be specified'
-    when not exists Customer then 'Customer does not exist'
+    when Customer is null then 'ASSERT_CUSTOMER_REQUIRED'
+    when not exists Customer then 'ASSERT_CUSTOMER_EXISTS'
   end) as Customer,
 
   (case
@@ -467,12 +479,12 @@ annotate TravelService.Travels with {
 
   Description @assert: (case
     when length(Description) < 3
-      then 'Description too short' // [!code focus]
+      then 'ASSERT_DESCRIPTION_TOO_SHORT' // [!code focus]
   end);
 
   Agency @mandatory @assert: (case
     when not exists Agency
-      then 'Agency does not exist' // [!code focus]
+      then 'ASSERT_AGENCY_EXISTS' // [!code focus]
   end);
 
   BeginDate @mandatory @assert: (case
@@ -493,6 +505,8 @@ annotate TravelService.Travels with {
 :::
 
 If you use a message key, the message is automatically looked up in the message bundle of the service with the current user's preferred locale.
+
+Prefer message keys for application constraints: they provide stable error codes independently of the displayed text and allow localization. Supply a default text for every key, as in the introduction's `srv/_i18n/messages.properties` example.
 
 [Learn more about localized messages.](../uis/i18n){.learn-more}
 
