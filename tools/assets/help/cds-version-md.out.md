@@ -14,6 +14,6 @@
  |<em> cds.root             </em>|<em>         </em>|<i> .../your-project                                                  </i>|
  |<em> npm root -l          </em>|<em>         </em>|<i> .../node_modules                                                     </i>|
  |<em> npm root -g          </em>|<em>         </em>|<i> .../node_modules             </i>|
- |<em> Node.js              </em>|<em> 24.22.2 </em>|<i> .../bin/node                     </i>|
- |<em> npm                  </em>|<em> 11.19.1 </em>|<i> /opt/hostedtoolcache/node/24.22.2/x64/bin/npm                      </i>|
+ |<em> Node.js              </em>|<em> 24.22.3 </em>|<i> .../bin/node                     </i>|
+ |<em> npm                  </em>|<em> 11.19.1 </em>|<i> /opt/hostedtoolcache/node/24.22.3/x64/bin/npm                      </i>|
 </pre>
