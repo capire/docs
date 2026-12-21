@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "start": "npm run docs:dev",
-    "setup": "npm ci",
+    "setup": "npm ci && npm run types:install",
     "docs:dev": "vitepress dev .",
-    "docs:build": "vitepress build .",
+    "docs:build": "npm run test:types && vitepress build .",
     "docs:preview": "vitepress preview .",
     "lint": "eslint .",
     "test": "npm run test:unit && node .github/etc/blc --public",
-    "test:unit": "npx -y tsx --test .vitepress/lib/*.test.ts"
+    "test:unit": "npx -y tsx --test .vitepress/lib/*.test.ts",
+    "test:types": "node --test .github/types/test/*.test.js",
+    "types:generate": "node .github/types/generate/update-types.js",
+    "types:install": "node .github/types/generate/install-sources.js"
   },
   "author": "SAP SE (https://www.sap.com)",
   "license": "SEE LICENSE IN LICENSE",
@@ -37,6 +40,9 @@
     "monaco-editor": "^0",
     "patch-package": "^8.0.1",
     "sass": "^1.62.1",
+    "sanitize-html": "2.18.2",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.12.0",
     "vite-plugin-cds": "^0.3.1",
     "vitepress": "2.0.0-alpha.21"
   }
