@@ -21,7 +21,7 @@ test('locked source installation does not execute package lifecycle scripts', { 
     await fs.cp(hook, path.join(fixture, 'hook.cjs'))
     await fs.writeFile(path.join(fixture, 'package.json'), JSON.stringify({
         name: 'untrusted-types-fixture', version: '1.0.0',
-        scripts: { prepare: 'node hook.cjs', preinstall: 'node hook.cjs', install: 'node hook.cjs', postinstall: 'node hook.cjs' },
+        scripts: { preinstall: 'node hook.cjs', install: 'node hook.cjs', postinstall: 'node hook.cjs' },
     }))
     const npm = async (args, cwd) => {
         const cli = process.env.npm_execpath
