@@ -485,7 +485,7 @@ curl -u alice: \
 
 The first call returns **409** with your policy message and leaves the travel `Open`. The second returns **204**. The final read shows `Status_code: "P"` (`InReview`). The sample UI has no `submitForReview` button, so these requests provide the action test. You can send the same requests from a REST client.
 
-Because the mocked sandbox runs your handler **in-process**, you can debug it like ordinary code. Start with `cds watch --debug` (or `--inspect-brk` to break on the first line), then set breakpoints straight in your handler file to step through and inspect `req`, `req.data`, and `this.entities`. The production `wasm` sandbox runs isolated, so breakpoints don't bind there, but `console.log` still works under `cds watch --profile wasm` (the sandbox forwards it to the host), so it's your fallback for tracing in the isolated engine. Note that `console` is **rejected at `cds push`**: keep it to local runs and switch to `req.info` / `req.warn` for anything that must ship. See [Debugging and `console`](code-extension#debugging) for the full story.
+Because the mocked sandbox runs your handler **in-process**, you can debug it like ordinary code. Start with `cds watch --debug` (or `--inspect-brk` to break on the first line), then set breakpoints in your handler file to inspect `req`, `req.data` and `this.entities`. WASM runs isolated, so breakpoints do not bind there. In standalone local development, `console.log` works under `cds watch --profile wasm`. Static push checks flag console references, and the Node.js host rejects console callbacks in production or multitenant execution. Use `req.info` or `req.warn` for deployed diagnostics. See [Debugging and `console`](code-extension#debugging).
 
 ### 5. Verify Against the Production Sandbox {#verify-wasm}
 
@@ -534,7 +534,7 @@ Expect **409** for travel `159`, **204** for travel `723`, and `Status_code: "P"
 
 ## The Sandbox {#sandbox}
 
-Extension handlers never run as ordinary Node.js modules on the tenant; they run **sandboxed**. Two engines exist: **mocked** in-process for local `cds watch` (permissive, fast to iterate), and **wasm** in production and under `cds watch --profile wasm` (isolated, enforces the runtime restrictions). Every multitenant setup uses `wasm`, so a quick [`--profile wasm` run](#verify-wasm) before pushing surfaces isolation issues early. Push then adds a **static** check on top, which rejects constructs like `console` that still run under `wasm`.
+Extension handlers run **sandboxed** on the tenant. Two engines exist: **mocked** in-process for local `cds watch`, and **wasm** in production and under `cds watch --profile wasm`. Every multitenant setup uses `wasm`, so a [`--profile wasm` run](#verify-wasm) before pushing exercises the isolated engine. Both Node.js adapters validate host callback and output payloads. Push adds supplementary static source checks, which do not prevent every dynamically assembled construct. Console works in standalone local WASM, while production and multitenant host callbacks reject it.
 
 CAP Java always executes extension handlers in the sandbox.
 
@@ -545,7 +545,7 @@ The [Code Extension Reference](code-extension) documents the sandbox in full: [e
 - **Keep handlers small and focused**: one file, one job. Complex logic is hard to diagnose when a runtime error blocks the extension.
 - **Push work down to the database**: filter and scope with `where` clauses and aggregates rather than looping in JavaScript.
 - **Signal outcomes with `req.reject` / `req.error`, never `throw`**: an unhandled throw blocks the extension for the whole tenant until you re-push.
-- **Test in the mocked sandbox, then verify with `cds watch --profile wasm`** before pushing. The wasm run exercises the isolated engine and catches reliance on globals it doesn't provide; keep in mind that push adds a **static** check on top, which rejects constructs like `console` that still run under `wasm`.
+- **Test in the mocked sandbox, then verify with `cds watch --profile wasm`** before pushing. The WASM run exercises the isolated engine and its host callbacks. Push adds supplementary static checks. Keep console diagnostics local and use `req.info` or `req.warn` for deployed handlers.
 
 ## Best Practices for Subscribers {#subscriber-best-practices}
 

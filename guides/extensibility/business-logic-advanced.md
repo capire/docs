@@ -193,7 +193,7 @@ Exceed a cap and the push is rejected, naming every offending definition:
 
 ## CRUD Event Handler Scope {#crud}
 
-Beyond the action and event handlers used for [pre-defined extension points](business-logic), opening an entity enables **before** handlers on Create, Update, Upsert, and Delete, plus **after** handlers on Read, Create, Update, Upsert, and Delete (there is no `before`-READ). The full event scope (signatures, transaction semantics, and the `req.data` / `req.subject` / `req.results` each handler sees) is in [Code Extension Reference › Event Scope](code-extension#events). The handler-file convention and sandbox API are unchanged from [Part 1](code-extension#files).
+Beyond the action and event handlers used for [pre-defined extension points](business-logic), opening an entity enables **before** handlers on Create, Update, Upsert and Delete, plus **after** handlers on Read, Create, Update, Upsert and Delete (there is no `before`-READ). Provider-initiated UPSERT requests can invoke these handlers, but Node.js rejects UPSERT queries issued inside a sandbox handler. The full event scope is in [Code Extension Reference › Event Scope](code-extension#events), including the signatures and `req.data` / `req.subject` / `req.results` each handler receives. The handler-file convention and sandbox API are unchanged from [Part 1](code-extension#files).
 
 The examples below implement one handler of each kind.
 
@@ -252,12 +252,14 @@ Nested reads inside the sandbox do **not** re-fire after-READ handlers. If your 
 :::
 
 ::: tip Restrict after-READ to virtual fields
-Set `limitedAfterRead: true` in the [sandbox config](code-extension#config) to restrict changes to returned virtual fields. This controls response edits independently of the Node.js one-row execution rule.
+Set `limitedAfterRead: true` in the [sandbox config](code-extension#config) to restrict changes to returned virtual fields. Added virtual fields do not bypass identity checks. Unchanged JSON and expanded data remain valid, and modeled nested records receive the same field checks. This controls response edits independently of the Node.js one-row execution rule.
 :::
 
 ## before Handlers {#before}
 
-`before` handlers run before the event reaches the database. They can read and mutate `req.data` to change what gets written, or call `req.reject` to abort. `req.data` is always `{}` for `before-DELETE`.
+`before` handlers run before the event reaches the database. They can read and mutate writable `req.data` fields or call `req.reject` to reject the request. `req.data` is always `{}` for `before-DELETE`.
+
+Node.js applies CAP input cleansing and validation to write-back for provider-initiated CREATE, UPDATE and UPSERT. Existing readonly, computed, managed and applicable immutable values survive extension edits, including nested values. Existing keys cannot change. Supplied writable values must satisfy model constraints. CREATE and full PUT require mandatory input. Full PUT preserves immutable values through update cleansing before mandatory validation. Partial UPDATE does not require absent fields. Sandbox JSON reserves the property names `__proto__`, `constructor` and `prototype`. See [Sandbox API](code-extension#api).
 
 ### before CREATE: cross-record checks {#before-create}
 
