@@ -20,6 +20,43 @@ In this guide, you will learn the following:
 An extension project can carry model extensions *and* handler code at the same time. This guide focuses on the code part; see [Extending SaaS Applications](customization) for the model part and the shared project setup.
 :::
 
+## Security and Safe Extension Design {#security}
+
+CDS-Oyster combines three protections:
+
+- **WASM is the security boundary.** CDS-Oyster offers an API familiar to CAP developers while keeping extension code isolated from the application runtime.
+- **Application access goes through callbacks.** The application runtime validates callback requests before processing them. The sandbox shares no memory or request objects with the host.
+- **Closed by default.** Use `@extensible.code` annotations to control where code extensions are allowed.
+
+[Learn more about the sandbox's Security Model.](code-extension#security){.learn-more}
+
+### Use a Dedicated Extension Service {#safe-extension-service}
+
+The generally available pattern is **pre-defined extension points in a dedicated service**:
+
+- **Keep everything closed by default.** Open only the hooks and read-only projections an extension needs.
+- **Restrict model additions.** A permissive [extension allowlist](customization#restrictions) can let subscribers add projections that expose data beyond your intended boundary.
+- **Keep writes under provider control.** Supply narrowly scoped helper actions with `@extensible.code: false`. Handlers can call these actions but cannot replace their implementation.
+
+### Understand the Operational Boundary {#operational-boundary}
+
+Isolation does not prevent an extension from damaging its own tenant's data or disrupting its business processes. Conflicting handler rules can create a **logical application deadlock**: an entity becomes uneditable because every attempted change is rejected.
+
+You own these effects and the resulting support burden. Opening regular services to CRUD and action handlers goes beyond the pattern above. Review the [advanced guide's risks and responsibilities](business-logic-advanced#risks) before doing so.
+
+## Keep Extension Contracts Stable {#contracts}
+
+Every extension point you expose is a long-term API contract. The same applies to entities opened for CRUD handlers, actions implemented by extensions, and helper actions or projections that handlers use. Customers may depend on these contracts for many years.
+
+Design provider upgrades so existing, deployed extensions keep working. Customers should not have to follow every provider release note, rewrite their business logic, and upload it again after a routine upgrade. Publishing a breaking change in release notes does not preserve the contract.
+
+- **Preserve names and data shapes.** Keep service, entity, field, and operation names stable, along with parameter types and return values. Adding a required parameter can break existing handlers.
+- **Preserve documented behavior.** Invocation points, validation rules, transaction behavior, and the meaning of inputs and results are part of the contract too. A handler can still compile while its business behavior changes.
+- **Prefer compatible additions.** If an incompatible change is necessary, introduce a new extension point or API version and keep the existing one working while customers migrate.
+- **Test upgrades with existing extensions.** Include representative deployed handlers in upgrade checks without modifying or re-uploading them.
+
+A small, dedicated extension service limits both the access you grant and the contract you must maintain.
+
 ## Prerequisites {#prerequisites}
 
 This guide continues with the **XTravels** sample (`github.com/capire/xtravels`) from the [model-extensibility guide](customization). Work through that guide's [SaaS Provider walkthrough](customization#prep-as-provider) first, up to and including [Provide Reference Logic for Local Runs](customization#reference-wiring): it creates an extension project template and runs it locally, with the base model, test data, and reference wiring that a standalone `cds watch` needs. You can skip its guide-publishing and deployment steps.
@@ -109,14 +146,16 @@ service TravelExtensionService {
   action validateReview(travelID: Integer, user: String, timestamp: String);
 
   // Read-only projections handlers may query via `this.entities`.
-  @readonly entity Travels  as projection on our.Travels;
-  @readonly entity Bookings as projection on our.Bookings;
+  @readonly @extensible.code: false
+  entity Travels  as projection on our.Travels;
+  @readonly @extensible.code: false
+  entity Bookings as projection on our.Bookings;
 }
 ```
 
 :::
 
-- `@extensible.code` opens the **whole** service for code extensions. An unimplemented action on it is a **silent no-op** (HTTP 204) until a tenant deploys a handler, so your app runs unchanged out of the box. Individual elements can be closed again with `@extensible.code: false`.
+- `@extensible.code` opens the **whole** service for code extensions. An unimplemented action on it is a **silent no-op** (HTTP 204) until a tenant deploys a handler, so your app runs unchanged out of the box. The projections use `@extensible.code: false` to prevent tenant handlers on them while keeping them available for queries.
 - The action's parameters are the handler's only input. The sandbox does **not** expose `req.user`, so pass the acting identity (and anything else) explicitly as parameters, here `user` and `timestamp`.
 - The `@readonly` projections define the data fence: handlers can read `Travels` and `Bookings`, nothing more.
 
@@ -446,7 +485,7 @@ curl -u alice: \
 
 The first call returns **409** with your policy message and leaves the travel `Open`. The second returns **204**. The final read shows `Status_code: "P"` (`InReview`). The sample UI has no `submitForReview` button, so these requests provide the action test. You can send the same requests from a REST client.
 
-Because the mocked sandbox runs your handler **in-process**, you can debug it like ordinary code. Start with `cds watch --debug` (or `--inspect-brk` to break on the first line), then set breakpoints straight in your handler file to step through and inspect `req`, `req.data`, and `this.entities`. The production `wasm` sandbox runs isolated, so breakpoints don't bind there, but `console.log` still works under `cds watch --profile wasm` (the sandbox forwards it to the host), so it's your fallback for tracing in the isolated engine. Note that `console` is **rejected at `cds push`**: keep it to local runs and switch to `req.info` / `req.warn` for anything that must ship. See [Debugging and `console`](code-extension#debugging) for the full story.
+Because the mocked sandbox runs your handler **in-process**, you can debug it like ordinary code. Start with `cds watch --debug` (or `--inspect-brk` to break on the first line), then set breakpoints in your handler file to inspect `req`, `req.data` and `this.entities`. WASM runs isolated, so breakpoints do not bind there. In standalone local development, `console.log` works under `cds watch --profile wasm`. Static push checks flag console references, and the Node.js host rejects console callbacks in production or multitenant execution. Use `req.info` or `req.warn` for deployed diagnostics. See [Debugging and `console`](code-extension#debugging).
 
 ### 5. Verify Against the Production Sandbox {#verify-wasm}
 
@@ -495,7 +534,7 @@ Expect **409** for travel `159`, **204** for travel `723`, and `Status_code: "P"
 
 ## The Sandbox {#sandbox}
 
-Extension handlers never run as ordinary Node.js modules on the tenant; they run **sandboxed**. Two engines exist: **mocked** in-process for local `cds watch` (permissive, fast to iterate), and **wasm** in production and under `cds watch --profile wasm` (isolated, enforces the runtime restrictions). Every multitenant setup uses `wasm`, so a quick [`--profile wasm` run](#verify-wasm) before pushing surfaces isolation issues early. Push then adds a **static** check on top, which rejects constructs like `console` that still run under `wasm`.
+Extension handlers run **sandboxed** on the tenant. Two engines exist: **mocked** in-process for local `cds watch`, and **wasm** in production and under `cds watch --profile wasm`. Every multitenant setup uses `wasm`, so a [`--profile wasm` run](#verify-wasm) before pushing exercises the isolated engine. Both Node.js adapters validate host callback and output payloads. Push adds supplementary static source checks, which do not prevent every dynamically assembled construct. Console works in standalone local WASM, while production and multitenant host callbacks reject it.
 
 CAP Java always executes extension handlers in the sandbox.
 
@@ -506,7 +545,7 @@ The [Code Extension Reference](code-extension) documents the sandbox in full: [e
 - **Keep handlers small and focused**: one file, one job. Complex logic is hard to diagnose when a runtime error blocks the extension.
 - **Push work down to the database**: filter and scope with `where` clauses and aggregates rather than looping in JavaScript.
 - **Signal outcomes with `req.reject` / `req.error`, never `throw`**: an unhandled throw blocks the extension for the whole tenant until you re-push.
-- **Test in the mocked sandbox, then verify with `cds watch --profile wasm`** before pushing. The wasm run exercises the isolated engine and catches reliance on globals it doesn't provide; keep in mind that push adds a **static** check on top, which rejects constructs like `console` that still run under `wasm`.
+- **Test in the mocked sandbox, then verify with `cds watch --profile wasm`** before pushing. The WASM run exercises the isolated engine and its host callbacks. Push adds supplementary static checks. Keep console diagnostics local and use `req.info` or `req.warn` for deployed handlers.
 
 ## Best Practices for Subscribers {#subscriber-best-practices}
 
@@ -518,11 +557,13 @@ A code extension runs tenant-supplied JavaScript on the live application, so the
 ## Best Practices for Application Providers {#provider-best-practices}
 
 - **Monitor for quarantined extensions; subscribers aren't notified.** An *unhandled* runtime error in a handler (as opposed to a deliberate `req.reject`/`req.error`) **quarantines** it tenant-wide until the next successful push, and nothing notifies the subscriber. Make it an operations task to watch `cds.xt.Extensions` for blocked extensions and reach out to the extension developer to fix and re-push. See [Quarantine](code-extension#quarantine).
-- **Be sparse with `@extensible.code`.** A **service-level** annotation opens the *entire* service (every entity, action, and event) to tenant handlers. Prefer the narrowest scope: annotate individual entities or actions, and set `@extensible.code: false` on anything you don't want reachable (helper entities, internal actions, sensitive projections). A dedicated extension service with a single action, the [pre-defined extension point](#extension-point) shown above, is the tightest option.
+- **Keep code extensibility narrow.** Use a service-level `@extensible.code` annotation only on a dedicated extension service. Close its read-only projections and provider-implemented helper actions to tenant handlers with `@extensible.code: false`. This annotation controls handler implementations, not data visibility: omit sensitive entities and fields from the service model.
 - **Pass identity and context explicitly.** The sandbox does not expose `req.user`. If a handler needs the acting user, tenant, or locale, pass it as an **action parameter** (as `validateReview` does with `user` and `timestamp`); never assume ambient request state.
 - **Expose the minimum data surface.** Everything reachable from the annotated service is in scope for handlers. Expose only the projections a handler genuinely needs, mark them `@readonly` unless writes are required, and keep the fence as small as the use-case allows.
+- **Keep write helpers under provider control.** Use non-extensible, provider-implemented actions for required writes rather than opening general CRUD access. Review model extension permissions alongside code permissions. See [Use a Dedicated Extension Service](#safe-extension-service).
+- **Maintain the extension contract across upgrades.** Preserve existing handlers' documented inputs and behavior, and test them unchanged against new provider versions. See [Keep Extension Contracts Stable](#contracts).
 - **Set sandbox limits for your workload.** Tune `maxTime`, `maxMemory`, `maxCallbacks`, `maxDepth`, and `maxResultSize` for the work handlers need to do. See [Configuration](code-extension#config) for the effective defaults and units.
 
 ## Learn More
 
-This guide covers the recommended scenario: a **pre-defined extension point**, an action the app calls at a well-known place, implemented by tenant handlers. When you also control *which* extensions reach *which* tenant (reviewed partner code, tier-gated toggles, a scratch space, or a separate microservice) you can safely open much more: CRUD events on regular entities, after-READ enrichment, and cross-record validation. See [Opening Regular Services](business-logic-advanced).
+This guide covers the generally available scenario: **pre-defined extension points in a dedicated extension service**. Application developers who choose to explore CRUD handlers on regular services, after-READ enrichment, or cross-record validation must also take responsibility for the broader access, operational risks, and customer support. See [Opening Regular Services](business-logic-advanced).
