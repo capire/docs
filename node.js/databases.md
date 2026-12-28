@@ -132,6 +132,38 @@ The following actions are *not* performed on upsert:
 In contrast to the Java runtime, deep upserts and delta payloads are not yet supported.
 :::
 
+## SAP HANA Limitations {#hana-limitations}
+
+### SAP HANA Database {#hana-limitations-database}
+
+#### Binary literals in filters
+
+An OData `$filter` that compares a `LargeBinary` element with a binary literal fails on SAP HANA. For example: `$filter=image eq binary'ABCD'`.
+
+`LargeBinary` elements map to `BLOB` columns. SAP HANA does not support equality comparisons on these columns. The request can fail with `Cannot compare BLOB and BLOB`.
+
+This database restriction applies to both the `hdb` and `@sap/hana-client` drivers. `Binary` elements map to `VARBINARY` and are not subject to this restriction.
+
+### HDB
+
+#### LOBs in drafts
+
+With the `hdb` driver, an edit draft does not receive the existing `LargeBinary` content from the active entity. During activation, CAP skips the empty stream and preserves the active content, unless new content was supplied in the draft.
+
+#### `1 = 1` placeholder conditions
+
+Queries that contain an always-true placeholder condition such as `1 = 1` in a `WHERE` or `ON` clause can fail with:
+
+> Cannot set parameter at row: 1. Argument must be a string
+
+The error occurs during parameter binding for the numeric comparison. Remove redundant `1 = 1` conditions where this preserves the query semantics.
+
+### SAP HANA Client
+
+#### Streamed INSERT affected-row count
+
+When you insert rows from a stream, CAP sends the rows before the database counts them. The result reports 1 affected row, even when more rows were inserted. All rows are inserted correctly, but the returned count is incorrect.
+
 ##  <i>  More to Come </i>
 
 This documentation is not complete yet, or the APIs are not released for general availability.
