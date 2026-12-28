@@ -1597,7 +1597,8 @@ You can retain tenant metadata by calling `DELETE tenant/<tenant>` with query pa
 
 To retain tenant metadata by default, set the <Config label="retain_metadata" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/delete/retain_metadata=true</Config> option in the DeploymentService configuration to `true`.
 
-With either option, the tenant's record in the [`cds.xt.Tenants`](#about-technical-tenant-t0) table is retained with status `UNSUBSCRIBED` instead of being deleted. The retained metadata includes the schema ID.
+With either option, the tenant's record in the [`cds.xt.Tenants`](#about-technical-tenant-t0) table is retained with status `UNSUBSCRIBED` instead of being deleted.
+This can be useful if the tenant metadata is needed after deletion, e. g. to identify the container's schema id for a database recovery.
 
 ### GET `dependencies` _→ [{ xsappname }]_ {#get-dependencies}
 
