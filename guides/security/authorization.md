@@ -625,7 +625,7 @@ annotate Orders with @(restrict: [
 A user with accounting areas `[Development, Research]` is not able to send an `UPDATE` request, that changes `accountingArea` from `Research` or `Development` to `CarFleet`, for example.
 Note that the `UPDATE` on instances _not matching the request user's accounting areas_ (for example, `CarFleet`) are rejected by standard instance-based authorization checks.
 
-::: hint
+::: tip
 Input data is not checked for entities which misses key elements; such entities must be protected at the application model level.
 :::
 
