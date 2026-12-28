@@ -1595,10 +1595,9 @@ Deletes all tenant resources.
 
 You can retain tenant metadata by calling `DELETE tenant/<tenant>` with query parameter `?retain_metadata=true`.
 
-You can also configure it permanently through the
-<Config label="DeploymentService configuration" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/delete/retain_metadata=true</Config>
+To retain tenant metadata by default, set the <Config label="retain_metadata" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/delete/retain_metadata=true</Config> option in the DeploymentService configuration to `true`.
 
-With this, the tenant metadata in table [`cds.xt.Tenants`](#about-technical-tenant-t0), e. g. the schema id, is marked with status `UNSUBSCRIBED` instead of being deleted.
+With either option, the tenant's record in the [`cds.xt.Tenants`](#about-technical-tenant-t0) table is retained with status `UNSUBSCRIBED` instead of being deleted. The retained metadata includes the schema ID.
 
 ### GET `dependencies` _→ [{ xsappname }]_ {#get-dependencies}
 
