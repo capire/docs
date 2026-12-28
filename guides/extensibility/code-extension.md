@@ -39,7 +39,7 @@ How you inspect a handler depends on where it runs. The step debugger and `conso
 |---------------|---------------|---------------|
 | **mocked** (local `cds watch`, single-tenant dev) | ✅ breakpoints bind; runs in-process | ✅ prints |
 | **local wasm** (`cds watch --profile wasm`) | ❌ isolated runtime, no attach point | ✅ prints (forwarded to the host console) |
-| **pushed** (`cds push` to a tenant) | ❌ | ❌ rejected at push (`422`; see [Forbidden Constructs](#forbidden)) |
+| **pushed** (`cds push` to a tenant) | ❌ | ❌ rejected by static checks and multitenant host callbacks |
 
 **Mocked: full debugger.** The `mocked` engine runs each handler **in-process**, executing your handler file as its own source (the sandbox sets the file path as the script's `sourceURL`). That makes handlers debuggable like any other Node.js code:
 
@@ -49,9 +49,9 @@ cds watch --debug        # or --inspect-brk to also break on the first line
 
 Attach your editor's Node debugger (VS Code's JavaScript debugger, Chrome DevTools, …) and set a breakpoint in `srv/<Service>/on-<action>.js` or any CRUD handler file. Execution stops there on the next call, so you can step through the handler, inspect `req`, `req.data`, and `this.entities`, and evaluate `SELECT` / `cql` in the debug console.
 
-**Local wasm: no debugger, but `console` still works.** The `wasm` engine runs handler code in an isolated WebAssembly runtime with no attach point, so breakpoints never bind. `console.log` (and the other `console.*` methods) still works, though: the sandbox forwards it to the host console, so it's your main way to trace logic in the isolated engine locally.
+**Local wasm: no debugger, but `console` works.** The `wasm` engine runs handler code in an isolated WebAssembly runtime with no attach point, so breakpoints do not bind. In standalone local development, the host accepts `console.debug`, `console.error`, `console.info`, `console.log` and `console.warn`.
 
-**Pushed: `console` is rejected.** Validation at `cds push` is **static**: it rejects `console` outright, along with the other [forbidden constructs](#forbidden). Because the check is static, it fires even on code that ran fine under `cds watch --profile wasm`. So treat `console` as a **local-only** aid: trace with it while iterating, then strip it (or switch to `req.info` / `req.warn`, which survive the push) before pushing.
+**Pushed: `console` is rejected.** Static validation at `cds push` flags console references along with the other [forbidden constructs](#forbidden). The Node.js host also rejects console callbacks in production or multitenant execution, including calls assembled dynamically. Use `req.info` or `req.warn` for deployed diagnostics.
 
 ## Configuration {#config}
 
@@ -64,6 +64,8 @@ The plugin auto-registers `cds.requires.code-extensibility` with profile-aware d
 | `maxMemory` | `4` | Sandbox memory, in MiB (1,048,576 bytes per MiB). |
 | `maxCallbacks` | `100` | Maximum callback invocations per sandbox call. |
 | `maxDepth` | `10` | Maximum depth of nested sandbox calls. |
+| `maxCallbackPayload` | `10240` | Maximum serialized callback payload size, in bytes. |
+| `maxCQNDepth` | `10` | Maximum CQN JSON nesting depth. |
 | `maxResultSize` | `1000` | Maximum rows fetched by one query. See [Queries](#queries). |
 | `continueOnError` | `false` | System-error handling. A failed handler still rejects its request. |
 | `limitedAfterRead` | `false` | When `true`, after-READ handlers may change only returned virtual fields. |
@@ -82,6 +84,8 @@ To customize execution, merge the relevant configuration into your project's exi
         "maxMemory": 4,
         "maxCallbacks": 100,
         "maxDepth": 10,
+        "maxCallbackPayload": 10240,
+        "maxCQNDepth": 10,
         "maxResultSize": 1000,
         "continueOnError": false,
         "limitedAfterRead": false
@@ -107,9 +111,10 @@ cds:
 This block only *customizes* an already-registered service. Adding it for the default case (e.g. `"code-extensibility": true`) overrides the plugin's profile-aware defaults.
 :::
 
-Inspect the Node.js configuration with `cds env get requires.code-extensibility`, adding the same `--profile` as your server. This shows the resolved configuration, not every effective runtime default. `maxCallbacks`, `continueOnError`, `limitedAfterRead`, and `maxResultSize` are defaulted internally when absent, so they may not appear in the output.
+Inspect the Node.js configuration with `cds env get requires.code-extensibility`, adding the same `--profile` as your server. This shows the resolved configuration, not every effective runtime default. `maxCallbacks`, `maxCallbackPayload`, `maxCQNDepth`, `continueOnError`, `limitedAfterRead` and `maxResultSize` are defaulted internally when absent, so they may not appear in the output.
 
 - Set `limitedAfterRead: true` to restrict changes to returned **virtual fields only**. This controls response edits independently of the Node.js one-row execution rule.
+- Added virtual fields do not bypass identity checks. Unchanged JSON and expanded data remain valid, and modeled nested records receive the same field checks.
 - Adjust the resource limits for your workload. Keep query pages small enough to fit both `maxResultSize` and `maxMemory`.
 
 ## Handler Files {#files}
@@ -121,8 +126,8 @@ srv/
 └─ <ServiceName>/
    ├─ on-<action>.js             # unbound action or event
    └─ <EntityName>/
-      ├─ before-<CUD|UPSERT>.js  # before a Create/Update/Delete/Upsert
-      ├─ after-<CRUD|UPSERT>.js  # after a Create/Read/Update/Delete/Upsert
+      ├─ before-<CUD|UPSERT>.js  # before Create/Update/Delete/Upsert
+      ├─ after-<CRUD|UPSERT>.js   # after Create/Read/Update/Delete/Upsert
       └─ on-<action>.js          # bound action or event
 ```
 
@@ -134,14 +139,18 @@ Inside a handler you get a constrained but familiar surface:
 - `req.subject`: the addressed entity set.
 - `req.reject(code, msg)` / `req.error` / `req.warn` / `req.info` / `req.notify`: outcome and messages. Message texts resolve against the extension's `i18n` / `messages` bundles for the request locale, so you can pass a text key in place of a literal.
 - `this.entities`, CRUD (`this.read`, `this.update`, …), `this.exists(…)`, `this.emit(…)`: scoped to the `@extensible.code` service's entities only.
-- `SELECT` / `INSERT` / `UPSERT` / `UPDATE` / `DELETE`, and the `cql` / `expr` / `ref` / `val` builders: the [query surface](#queries).
+- `SELECT` / `INSERT` / `UPDATE` / `DELETE`, and the `cql` / `expr` / `ref` / `val` builders: the [query surface](#queries).
 - `utils.uuid()`: generate a UUID.
 - `utils.i18n(key)`: look up `key` in the extension's `i18n` text bundle, resolved for the request locale.
-- `console` (`console.log`, `console.warn`, …): forwarded to the host console. A **local-only** aid: it works under both engines locally but is rejected at `cds push`, so use `req.info` / `req.warn` for diagnostics that must ship. See [Debugging and `console`](#debugging).
+- `console`: local diagnostics through `debug`, `error`, `info`, `log` and `warn`. Static push checks and Node.js production/multitenant callbacks reject console use. Use `req.info` or `req.warn` for deployed diagnostics. See [Debugging and `console`](#debugging).
 
-That is the whole surface. Node.js built-ins and ambient globals are **not** reachable; see [Forbidden Constructs](#forbidden).
+This is the supported API. WASM handlers request host work through callbacks whose payloads the host validates. Static source checks provide additional diagnostics, as described in [Forbidden Constructs](#forbidden).
 
 Handlers need not be `async`; a plain synchronous function is fine when no query or service call is involved.
+
+Node.js validates the output envelope before applying changes or forwarding messages and errors. A present exception must be an object. After-READ results must contain records. Own JSON property names `__proto__`, `constructor` and `prototype` are reserved recursively, including in opaque JSON values, action returns and message/error arguments. These words remain valid as string values. Mocked execution copies request, callback and exception data through JSON, but remains a local development facility.
+
+Write-back for provider-initiated CREATE, UPDATE and UPSERT uses CAP input cleansing and validation. Existing readonly, computed, managed and applicable immutable values survive extension edits, including nested values. Existing keys cannot change. Clearing a structure containing protected fields is rejected. Supplied writable values must satisfy model constraints. CREATE and full PUT input require mandatory fields, while partial UPDATE does not require absent fields. Full PUT cleanses with update semantics before checking mandatory input, preserving immutable values.
 
 ::: warning No `req.user` in the sandbox
 The sandbox does not expose `req.user`. If a handler needs the acting identity, the provider must pass it as an **action parameter**.
@@ -153,41 +162,44 @@ A handler binds to an **action or event** (bound or unbound) or, on an opened en
 
 | When     | What                                  | Behavior |
 | :------- | :------------------------------------ | :------- |
-| `before` | Create, Update, Upsert                | Manipulate `req.data` for custom calculations; validate input and reject requests. |
+| `before` | Create, Update, Upsert                 | Manipulate `req.data` for custom calculations. Validate input and reject requests. |
 | `before` | Delete                                | Validate or prevent deletion. `req.data` is always `{}` — use `req.subject` to identify the record. |
-| `after`  | Read, Create, Update, Delete, Upsert  | Manipulate `req.results` after the `on` handler has completed successfully. Signature is `(result, req)`, where `result` equals `req.results`. |
+| `after`  | Read, Create, Update, Delete, Upsert    | Manipulate `req.results` after the `on` handler has completed successfully. Signature is `(result, req)`, where `result` equals `req.results`. |
 
 - **Node.js: after-READ runs only for exactly one returned top-level row.** Empty results and results with multiple rows skip the extension in both `mocked` and `wasm` modes. Keys, filters, `where` clauses and `SELECT.one` do not decide eligibility; the actual row count does. A collection query with `$top=1` is eligible when it returns one row. The handler receives a one-element array as `result` and `req.results`. A root row can still contain expanded collections, which remain subject to deep result validation.
 - Handlers fire **after** the draft workflow; draft-specific events are not currently supported.
 - Sandboxed code runs within the CAP event loop alongside other handlers; execution order relative to other handlers is **not guaranteed**.
 - **after-READ does not recurse.** Nested reads inside the sandbox do not re-fire after-READ handlers, so virtual fields populated there are not filled on nested results. This prevents runaway recursion.
+- **Provider-initiated UPSERT requests can invoke before/after-UPSERT handlers.** This does not permit issuing an UPSERT query from inside a sandbox handler.
 
 ## Queries {#queries}
 
 Handlers use the standard CAP query language, with a few sandbox rules:
 
 - Queries are scoped to the **current service's** entities only; reaching for database tables or other services is rejected. This is the data-access fence.
-- `INSERT` / `UPSERT` accept only the `.entries({…})` form.
-- A handful of fluent clauses aren't exposed (`.groupBy`, `.having`, `.forUpdate`, `.stream`, …); use a ``cql`…` `` tagged template for those.
+- For queries issued inside handlers, Node.js accepts exactly one SELECT, INSERT, UPDATE or DELETE operation. Handler-issued UPSERT is rejected, including `this.upsert`, tagged-template and direct-CQN forms. This restriction does not affect UPSERT event handlers for provider-initiated requests.
+- `INSERT` accepts only nonempty `.entries({…})` input. Rows, values and source-query forms are not supported.
+- Node.js validates modeled targets and references throughout query syntax, including navigation filters, expressions and expand/inline clauses. Nested SELECT, SET and join syntax is rejected wherever it appears. Association paths, expansions, local aliases and supported scalar expressions remain available. Literal JSON in `val` and entries remains data and still receives JSON-key and field validation.
+- Some fluent clauses, such as `.groupBy` and `.having`, aren't exposed; use a ``cql`…` `` tagged template for supported query clauses. Locking and streaming APIs are not exposed to sandbox handlers.
 - The Node.js sandbox checks each query result against `maxResultSize`, **1,000 rows by default**, in both engines. If the service returns more rows, the query fails with `The maximum allowed number of fetched rows (1000) has been exceeded`. CAP's [implicit pagination](../services/served-ootb#implicit-pagination) can truncate the result earlier without a sandbox error, so a successful query does not mean you fetched the complete set. Page explicitly with `.limit(rows, offset)` within both limits, as shown in [Paginated Reads](business-logic-advanced#pagination). Large rows can still exceed `maxMemory` even when the row count fits.
 
 ## Security Model {#security}
 
-Code extensions run **untrusted, tenant-supplied code** on a shared application. The guarantee that one tenant's handler cannot read another tenant's data, reach outside its service, or interfere with the host rests on **runtime isolation**, not on the push-time linter. To guarantee that, these key concepts are in place:
+Code extensions run tenant-supplied code on a shared application. WASM isolation, validated host callbacks and CAP request context define the execution boundary. Static push-time checks provide supplementary source diagnostics. The following describes the Node.js host implementation.
 
-**Isolation is enforced by WebAssembly.** In every multitenant setup the handler runs in the `wasm` engine (`@sap/oyster-runtime`): the handler code is compiled into an isolated WebAssembly runtime that has no shared memory with the host process, no ambient globals, and no access to the filesystem, the network, or Node.js built-ins. The module holds no reference to `cds`, to the database, or to anything belonging to another tenant. There is no path from inside the module to the surrounding process, so a handler cannot break out of its own instance regardless of what it attempts.
+**WebAssembly isolates execution.** In multitenant setups, `@sap/oyster-runtime` runs handlers in the `wasm` engine. Host work crosses the boundary through JSON callbacks rather than shared request objects. The mocked engine runs in-process for local development and is not a production isolation boundary.
 
-**The CDS API inside the WASM is only a mocked copy**, not the real CDS runtime service. It is designed to look exactly like the CDS services API for extension developers, but it is missing a large part of the internal API. No internal methods, no database transaction or other application state beyond the explicitly copied properties are accessible.
+**The sandbox provides a limited service facade.** The documented API exposes copied request properties and service-scoped builders. Host adapters resolve the effective service model and run supported operations through CAP with the request context. CAP owns request-user authorization and transaction handling.
 
-**The only bridge to the application is a fixed set of callbacks.** The WebAssembly module and the application never touch each other's memory. They communicate exclusively through a small, named set of callbacks that the runtime registers. A handler can request work only by calling one of these by name with a JSON payload; it cannot invoke anything the runtime did not hand it. That is why the [Sandbox API](#api) is the *whole* surface: everything else is unreachable, not merely discouraged.
+**Host callbacks validate requests before dispatch.** Operation and event callbacks accept only `event` and `data`, resolve the expected definition kind and validate supplied values. They reject caller-provided metadata such as `user`, `query` and `target`. JSON checks reject reserved own property names across callback and output payloads. Console callbacks enforce production and multitenant restrictions at the host.
 
-**The callbacks are secured by the runtime, not by a static check.** Each callback is implemented on the application side, so the runtime (not the handler) decides what any request is allowed to do. Queries pass CQN as strings to the receiver, which enforces the **service fence**: queries are scoped to that service's own entities (`this.entities`), short names resolve to the service's fully qualified names, and a query that targets a database table, another service, or any entity outside the fence is **rejected at runtime**. Because this check runs on every call against the actual query, it holds even for queries a handler builds dynamically, which a static analyzer could never evaluate ahead of time. Authorization and the data-access fence are therefore properties of the runtime, independent of the linter.
+**Query validation enforces the service scope.** The host checks targets and references throughout the actual CQN, including dynamically built queries. Database-level and foreign-service targets, hidden subqueries and unsupported operations are rejected before dispatch. Both adapters dispatch the validated parsed object. These checks complement CAP authorization rather than replacing it.
 
 ## Forbidden Constructs {#forbidden}
 
-The static push-time linter below is a **hygiene layer on top of the [Security Model](#security)**, not the mechanism that isolates tenants. Beyond the runtime checks and the WebAssembly isolation, the linter additionally strips a fixed list of constructs that have no legitimate place in a handler, so they never reach the sandbox in the first place. It does not attempt to enumerate every conceivable misuse, and it does not need to: anything it does not catch still runs inside the isolated runtime, behind those callbacks, where unauthorized data access and anything beyond the service fence are rejected regardless. Its goal is simply to avoid code being pushed as extension where we can safely assume in advance that it is either not going to work at all or producing an unnecessary amount of resource consumption.
+The static linter supplements the [Security Model](#security) by reporting recognized unsupported constructs in source. It does not resolve every dynamic expression. Dynamically assembled property access and constructor-based evaluation can evade its diagnostics. The installed runtime does not enforce a prohibition on handler-initiated dynamic code generation. Host callback and output checks therefore validate actual payloads independently of source scanning.
 
-The following are **rejected at `cds push`** (a `422` validation error) by a **static** check that runs at push and build time only, not during local `cds watch`, in either engine. So code using them can still run locally (notably `console`, which works under both `mocked` and `cds watch --profile wasm`) yet be refused at push:
+The following source constructs produce a `422` validation error when recognized by the static check at push/build time. This check does not run during local `cds watch`. Console callbacks have a separate host restriction, as described in [Debugging and `console`](#debugging).
 
 | Not allowed in a handler | Instead |
 |--------------------------|---------|
@@ -195,7 +207,7 @@ The following are **rejected at `cds push`** (a `422` validation error) by a **s
 | `require(...)` / imports | Extract shared logic into a service action and call it via `this.<action>(…)`. |
 | `throw` | Signal outcomes with `req.reject` / `req.error`. |
 | `await` on anything other than a CQL query or a `this.*` call | Only data-access is asynchronous; other work must be synchronous. |
-| Globals `Object`, `Reflect`, `Symbol`, `Proxy`, `global`, `globalThis`; `prototype` / `__proto__`; generator functions | Use plain object literals and spread syntax; keep handlers simple. |
+| Direct references to `Object`, `Reflect`, `Symbol`, `Proxy`, `global`, `globalThis`, `eval`, `Function`, `_oy` and `Javy`. Statically detected `prototype` / `__proto__` access and generator functions. | Use the supported API and ordinary modeled field names. |
 
 ## Quarantine {#quarantine}
 

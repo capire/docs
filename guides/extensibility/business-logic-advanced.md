@@ -1,6 +1,6 @@
 ---
 description: >
-  This guide explains when a SaaS provider can safely open regular services to tenant code (CRUD event handlers, after-READ enrichment, and cross-record validation) once it controls which extensions reach which tenant.
+  This guide covers broader code extensibility patterns for application providers who accept responsibility for their data access, operational risks, and customer support.
 ---
 
 # Opening Regular Services
@@ -11,7 +11,7 @@ description: >
 
 [Business Logic Extensibility](business-logic) covers the recommended default: a provider declares **pre-defined extension points** (actions on a dedicated `@extensible.code` service that the app calls at well-known places), and tenants only fill in handlers. The surface is explicit and easy to govern.
 
-This guide covers what becomes safe once the provider *also* controls **which** extensions get deployed and **to whom**: reviewed partner deliverables, premium tiers gated by feature toggles, customer scratch spaces, or a separate extensible microservice. With that supply-chain control, you can responsibly open much more (**CRUD event handlers on regular entities, after-READ enrichment, and cross-record validation**), none of which the pre-defined-extension-point model exposes.
+This guide is for **application developers exploring broader extension access**: CRUD event handlers on regular entities, after-READ enrichment, and cross-record validation. Reviewed partner deliverables, feature toggles, scratch spaces, or a separate microservice can help you control which extensions reach which tenant. They do not make arbitrary extension logic safe.
 
 In this guide, you will learn the following:
 
@@ -19,19 +19,33 @@ In this guide, you will learn the following:
 - How to **open** individual entities and unbound actions on a regular service.
 - How to write **CRUD, before/after, and after-READ** handlers, and reusable cross-record validation.
 
-::: warning Only with a controlled extension-supply chain
-Use these patterns only if you can answer *yes* to: **do I control or trust the source of every extension that reaches the tenant?** If tenants author and push their own unreviewed code, stay with [pre-defined extension points](business-logic); they don't expose CRUD events to tenants at all.
+::: danger Broader access is the application provider's responsibility
+These patterns go beyond the [generally available extension pattern](business-logic#safe-extension-service). Use them only if you control the extensions deployed to each tenant and accept responsibility for their effects on data, availability, and customer support. Trusted or reviewed code can still contain destructive writes, expensive queries, or conflicting validation rules.
+
+CAP and CDS-Oyster provide sandbox isolation and runtime checks. They do not take responsibility for business errors, data loss, or service disruption caused by extension logic or the access you choose to grant. If subscribers author and push unreviewed code, use pre-defined extension points in a dedicated service with provider-controlled writes.
 :::
 
 ::: tip Builds on Part 1
 This guide assumes the setup, project layout, sandbox model, and handler-file conventions from [Business Logic Extensibility](business-logic). It only covers what's *different* when you open regular services.
 :::
 
+## Risks and Provider Responsibilities {#risks}
+
+Before opening a regular service, assess what an extension can do with every entity, operation, and model addition you permit:
+
+- **Data access follows the service model.** Broad projections or a permissive model-extension allowlist can expose data that the extension was never intended to read or change. Review the effective service model, including subscriber additions.
+- **Tenant isolation does not prevent damage within a tenant.** General CRUD access can delete or corrupt that tenant's business data. A valid, authorized write can still violate your application's business rules.
+- **Handler rules can block business processes.** Conflicting constraints can create a logical application deadlock: an entity becomes uneditable because every attempted change is rejected. Test that legitimate edits and state transitions remain possible.
+- **Permitted operations can degrade quality of service.** Expensive queries and repeated updates can slow down a tenant's application. Sandbox limits do not guarantee acceptable database workload or application availability.
+- **You own the support burden.** Review, test, and operate the extensions you accept. Plan for investigating customer incidents, restoring affected data, and correcting extension logic. Problems caused by those extensions and the permissions you grant are the application provider's responsibility.
+
+The [security guidance](business-logic#security) explains the safer design: a narrow extension service, read-only data access, and provider-implemented write actions. Broader access also creates a larger [long-term API contract](business-logic#contracts). Preserve existing handlers and their documented behavior across provider upgrades.
+
 ## When to Open Things Up {#when}
 
-Pre-defined extension points remain the right default whenever the integration can be expressed as a hook the app calls. You only need the patterns here when the **application developer**, not the end customer, decides what code runs in each tenant. Four common arrangements justify opening things up:
+Pre-defined extension points remain the right default whenever the integration can be expressed as a hook the app calls. Consider the patterns here only when the **application developer**, not the end customer, decides what code runs in each tenant. The following arrangements can help you control deployment. Each still requires you to assess and manage the [risks](#risks).
 
-**Reviewed partner or vendor extensions.** The app is sold or deployed together with extensions from a known partner (an ISV, a consulting partner, or your own services team). Each deliverable goes through review (code review, security scan, contractual obligations), and the provider pushes the approved extension on the customer's behalf. The people writing the handlers are accountable, so opening CRUD events on selected entities is reasonable.
+**Reviewed partner or vendor extensions.** The app is sold or deployed together with extensions from a known partner (an ISV, a consulting partner, or your own services team). Each deliverable goes through review (code review, security scan, contractual obligations), and the provider pushes the approved extension on the customer's behalf. Review gives you control over what is deployed. You still own the effects of the CRUD access you grant.
 
 **Customer-tier feature toggles.** Because `@extensible.code` is a CDS annotation, it can be gated by [feature toggles](feature-toggles). The same source CDS then presents a different extension surface per tenant: a premium tier unlocks `@extensible.code` on `Travels`, while a basic tier sees nothing. The annotation is evaluated at activation time, so validation stays consistent with what was opened for the tenant. This lets you monetize extensibility, run pilots, or roll out a new surface gradually, all with no code changes.
 
@@ -44,7 +58,7 @@ service CustomerScratchpad {
 }
 ```
 
-The scratch space is contained: the sandbox can only query entities inside this service, so customer code cannot reach the rest of the app.
+The sandbox can only query entities inside this service. That boundary depends on the entities and projections you allow subscribers to add. Keep the model-extension allowlist narrow and review additions that could expose data from the rest of the app.
 
 **Separate extensible microservice.** When even a placeholder service feels too close to the core, ship the extension area as a **separate microservice** that consumes the main app through a narrow CDS contract (only the entities and actions you expose) and runs the sandbox with a generous surface. This is the heaviest option operationally, but it offers the strongest isolation, since the core app stays closed.
 
@@ -179,7 +193,7 @@ Exceed a cap and the push is rejected, naming every offending definition:
 
 ## CRUD Event Handler Scope {#crud}
 
-Beyond the action and event handlers used for [pre-defined extension points](business-logic), opening an entity enables **before** handlers on Create, Update, Upsert, and Delete, plus **after** handlers on Read, Create, Update, Upsert, and Delete (there is no `before`-READ). The full event scope (signatures, transaction semantics, and the `req.data` / `req.subject` / `req.results` each handler sees) is in [Code Extension Reference › Event Scope](code-extension#events). The handler-file convention and sandbox API are unchanged from [Part 1](code-extension#files).
+Beyond the action and event handlers used for [pre-defined extension points](business-logic), opening an entity enables **before** handlers on Create, Update, Upsert and Delete, plus **after** handlers on Read, Create, Update, Upsert and Delete (there is no `before`-READ). Provider-initiated UPSERT requests can invoke these handlers, but Node.js rejects UPSERT queries issued inside a sandbox handler. The full event scope is in [Code Extension Reference › Event Scope](code-extension#events), including the signatures and `req.data` / `req.subject` / `req.results` each handler receives. The handler-file convention and sandbox API are unchanged from [Part 1](code-extension#files).
 
 The examples below implement one handler of each kind.
 
@@ -238,12 +252,14 @@ Nested reads inside the sandbox do **not** re-fire after-READ handlers. If your 
 :::
 
 ::: tip Restrict after-READ to virtual fields
-Set `limitedAfterRead: true` in the [sandbox config](code-extension#config) to restrict changes to returned virtual fields. This controls response edits independently of the Node.js one-row execution rule.
+Set `limitedAfterRead: true` in the [sandbox config](code-extension#config) to restrict changes to returned virtual fields. Added virtual fields do not bypass identity checks. Unchanged JSON and expanded data remain valid, and modeled nested records receive the same field checks. This controls response edits independently of the Node.js one-row execution rule.
 :::
 
 ## before Handlers {#before}
 
-`before` handlers run before the event reaches the database. They can read and mutate `req.data` to change what gets written, or call `req.reject` to abort. `req.data` is always `{}` for `before-DELETE`.
+`before` handlers run before the event reaches the database. They can read and mutate writable `req.data` fields or call `req.reject` to reject the request. `req.data` is always `{}` for `before-DELETE`.
+
+Node.js applies CAP input cleansing and validation to write-back for provider-initiated CREATE, UPDATE and UPSERT. Existing readonly, computed, managed and applicable immutable values survive extension edits, including nested values. Existing keys cannot change. Supplied writable values must satisfy model constraints. CREATE and full PUT require mandatory input. Full PUT preserves immutable values through update cleansing before mandatory validation. Partial UPDATE does not require absent fields. Sandbox JSON reserves the property names `__proto__`, `constructor` and `prototype`. See [Sandbox API](code-extension#api).
 
 ### before CREATE: cross-record checks {#before-create}
 
@@ -445,10 +461,11 @@ The `@odata.nextLink` in an OData **response** is added for HTTP clients (see [I
 
 ## Best Practices {#best-practices}
 
-These patterns open more surface than [pre-defined extension points](business-logic). The following keep it manageable:
+These patterns open more surface than [pre-defined extension points](business-logic). The application provider must manage the resulting risks and support load:
 
 - **Reject in `before`, react in `after`.** Both phases run inside the request's transaction, so a reject in either aborts it and rolls back. Validate in `before`, before any work happens; use `after` to react to a successful operation (notify, emit events, cleanup).
 - **Open the smallest surface that fits.** Annotate individual entities and unbound operations, not the whole service. You can widen later; **narrowing** an already-opened surface breaks deployed extensions.
+- **Treat every opening as a long-term contract.** CRUD handlers, tenant-implemented actions, and callable helpers must keep working across provider upgrades. Do not rely on release notes to make customers rewrite and re-upload existing handlers. See [Keep Extension Contracts Stable](business-logic#contracts).
 - **Prefer pre-defined extension points whenever the integration is a single hook.** CRUD handlers are powerful but ambient: an author must reason about every write that reaches the entity. A dedicated `@extensible.code` action gives the same result with a clearer contract. See [When to Open Things Up](#when).
 - **Factor cross-record rules into unbound actions.** The `assert_within_budget` pattern scales because every handler that touches the invariant delegates to one place. Duplicating the check in each handler drifts.
 - **Keep declarative rules declarative, within the extension boundary.** Value ranges and mandatory checks belong on the model, not in a handler that bypasses tooling and hides the rule. In an extension that works only on **fields you add** and **only when they carry a `default`** (`x_… @assert.range: […] default …`); the provider's own fields, cross-field case-expression constraints (`@assert: (case …)`), and undefaulted asserts are all rejected at `cds push`, so those stay a handler check or move to the base model. The `before-CREATE` customer lookup and the `before-UPDATE` **cross-record aggregate** are deliberately in handlers: no constraint can express them.
