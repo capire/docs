@@ -1591,6 +1591,15 @@ https://my.app.url
 
 Deletes all tenant resources.
 
+#### Retain metadata of deleted container
+
+You can retain tenant metadata by calling `DELETE tenant/<tenant>` with query parameter `?retain_metadata=true`.
+
+You can also configure it permanently through the
+<Config label="DeploymentService configuration" keyDelim="/" keyOnly>cds/requires/cds.xt.DeploymentService/hdi/delete/retain_metadata=true</Config>
+
+With this, the tenant metadata in table [`cds.xt.Tenants`](#about-technical-tenant-t0), e. g. the schema id, is marked with status `UNSUBSCRIBED` instead of being deleted.
+
 ### GET `dependencies` _→ [{ xsappname }]_ {#get-dependencies}
 
 Returns configured SAP BTP SaaS Provisioning service dependencies.
