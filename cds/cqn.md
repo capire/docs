@@ -127,15 +127,17 @@ class SELECT { SELECT: { //...
 type column = '*' | expr &as &cast | ref &as &(
   { expand?: column[] } |
   { inline?: column[] }
-) &infix
+)
 ```
 ```tsx
 interface as { as?: name }
 interface cast { cast?: {type:name} }
 interface infix {
-  orderBy?  : order[]
-  where?    : expr
-  limit?    : { rows: val, offset: val }
+  where?   : expr
+  having?  : xo[]
+  groupBy? : expr[]
+  orderBy? : order[]
+  limit?   : { rows: val, offset: val }
 }
 ```
 > Using:
@@ -479,7 +481,7 @@ type source = OneOf< ref &as | SELECT | {
 type column = OneOf< '*' | expr &as &cast | ref &as & OneOf<(
   { expand?: column[] } |
   { inline?: column[] }
-)> &infix >
+)> >
 
 type order = expr & {
   sort  : 'asc' | 'desc'
@@ -493,9 +495,11 @@ interface as { as?: name }
 interface cast { cast?: {type:name} }
 
 interface infix {
-  orderBy?  : order[]
-  where?    : expr
-  limit?    : { rows: val, offset: val }
+  where?   : expr
+  having?  : xo[]
+  groupBy? : expr[]
+  orderBy? : order[]
+  limit?   : { rows: val, offset: val }
 }
 
 

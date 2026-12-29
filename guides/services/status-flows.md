@@ -54,6 +54,20 @@ In essence we model status flows using three annotations:
 - `@from` and `@to` define valid entry states and target states for **transitions**,
   which are implemented by **bound** actions.
 
+### Introducing Flow-Only Actions
+
+The example above annotates actions already declared in the service. If actions exist only for the status flow and have not been declared yet, introduce them in the flow file with `extend … with actions` instead:
+
+```cds [srv/travel-flows.cds]
+using { TravelService } from './travel-service';
+extend TravelService.Travels with @flow.status: Status actions {
+  @from: #Open @to: #Accepted action acceptTravel();
+  @from: #Open @to: #Rejected action rejectTravel();
+}
+```
+
+Use this as an alternative to declaring the same actions in the service definition, not in addition to those declarations. `annotate … actions` only annotates existing actions; it does not introduce them. Return only the data consumers need, or no result as above; a flow action does not need to return the full entity.
+
 
 
 
@@ -155,6 +169,24 @@ annotate TravelService.Travels with @flow.status: Status actions {
 
 
 
+## Standard CRUD Events in CAP Node.js
+
+CAP Node.js 10.3 also handles status-flow annotations on standard `CREATE`, `UPDATE` and `DELETE` events. Declare the event in the entity's actions block to attach the annotations; this controls the standard CRUD operation, not a separate custom action to invoke.
+
+For example, allow updates and deletions only while a travel is Open:
+
+```cds [srv/travel-flows.cds]
+using { TravelService } from './travel-service';
+extend TravelService.Travels with actions {
+  @from: #Open action UPDATE();
+  @from: #Open action DELETE();
+}
+```
+
+This assumes `@flow.status: Status` has been designated as above. `CREATE` can have a target state (`@to`); `UPDATE` can validate an entry state (`@from`) and set a target state (`@to`); `DELETE` can validate an entry state (`@from`).
+
+Check the project's compiler and runtime versions, review any diagnostics about standard event names, and verify allowed and rejected operations through the service. Compilation alone does not prove runtime enforcement. This guidance does not establish support for flow-controlled `READ`, bulk operations, draft operations or CAP Java.
+
 ## Served Out-of-the-Box
 
 
@@ -215,4 +247,4 @@ Following are are some current limitations of status-transition flows, which we 
 
 1. Status-transition flows also work with draft-enabled entities, however when in draft state all actions are disabled. Thus, status transitions can only be performed on active entities.
 
-2. CRUD and DRAFT operations can't be restricted by status-transition flows today. Only bound actions can be flow-controlled.
+2. Standard CRUD flow support described above is specific to CAP Node.js 10.3. Do not infer equivalent support for other runtimes, older versions or DRAFT operations without checking their documentation and behavior.
