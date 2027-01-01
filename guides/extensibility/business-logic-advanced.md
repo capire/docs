@@ -82,20 +82,21 @@ service TravelService {
 
 :::
 
-The annotation lives at **three levels**: service, entity, and unbound action/function:
+Use `@extensible.code` on services, entities, and actions or functions:
 
-- **Bound** actions and functions cannot be annotated individually; they inherit from the entity they attach to (which falls back to the service). Annotating a bound action has no effect.
-- Annotating the **service** itself opens all its entities and operations at once; individual elements can then be closed again with `@extensible.code: false`. On regular services, prefer **per-entity / per-unbound-action** annotations, which keep the extension surface visible at the model level.
+- A bound action or function uses its own annotation when present. Otherwise, it inherits the entity's setting, with the service as fallback.
+- An unbound operation uses its own annotation, with the service as fallback.
+- A service annotation opens its entities and operations. An explicit `@extensible.code: false` closes an individual target again. Prefer narrow entity and operation annotations on regular services.
 
-::: warning Actions a handler implements must be opened directly
-An unbound action that a tenant handler *implements* must carry `@extensible.code` on the action itself. Pushing a handler for an unannotated target is rejected at `cds push`:
+::: warning A handler's target must be open
+The provider must open an operation that a tenant handler implements, either directly or through the containing entity or service. Pushing a handler for a closed target is rejected at `cds push`:
 
 ```
 Code extension for TravelService.<target> is not allowed
 ```
 :::
 
-**Supporting actions for the examples below.** The provider opens `Travels` (above) and declares two reusable **unbound actions** the partner handlers call. Actions a handler implements must carry `@extensible.code`, and the partner does *not* redeclare them:
+**Supporting actions for the examples below.** The provider opens `Travels` (above) and declares two reusable **unbound actions** the partner handlers call. These operations are explicitly opened for tenant implementations. The partner does not redeclare them:
 
 ::: code-group
 
@@ -197,6 +198,38 @@ Beyond the action and event handlers used for [pre-defined extension points](bus
 
 The examples below implement one handler of each kind.
 
+## Instance-Bound Actions {#bound-actions}
+
+A bound action addresses one entity instance. The provider adds the action to its existing `Travels` projection:
+
+```cds
+entity Travels as projection on our.Travels actions {
+  @extensible.code
+  action describeTravel() returns String;
+};
+```
+
+The extension developer implements it in `srv/TravelService/Travels/on-describeTravel.js`:
+
+```js
+module.exports = async function (req) {
+  const travel = await SELECT.one.from(req.subject).columns('ID', 'Description')
+  if (!travel) req.reject(404, 'Travel not found')
+  return travel.Description
+}
+```
+
+Invoke the action on an active instance of the provider's service, for example:
+
+```http
+POST /odata/v4/travel/Travels(ID=723,IsActiveEntity=true)/TravelService.describeTravel
+Content-Type: application/json
+
+{}
+```
+
+The response contains the travel's description in `value`. `req.subject` carries the addressed resource and its key. Bound actions can be implemented by extensions, but are not callable through the sandbox's unbound service-method facade. For bulk work, define an unbound action with an explicit input contract and perform each permitted write on a keyed subject, or delegate bulk writes to a provider-implemented helper.
+
 ## after-READ Enrichment {#after-read}
 
 A common use-case is adding computed information to read responses without changing the persisted model, for example a **customer-status tier** derived from a customer's travel history. Before writing a handler, reach for the cheapest mechanism that does the job:
@@ -259,7 +292,9 @@ Set `limitedAfterRead: true` in the [sandbox config](code-extension#config) to r
 
 `before` handlers run before the event reaches the database. They can read and mutate writable `req.data` fields or call `req.reject` to reject the request. `req.data` is always `{}` for `before-DELETE`.
 
-Node.js applies CAP input cleansing and validation to write-back for provider-initiated CREATE, UPDATE and UPSERT. Existing readonly, computed, managed and applicable immutable values survive extension edits, including nested values. Existing keys cannot change. Supplied writable values must satisfy model constraints. CREATE and full PUT require mandatory input. Full PUT preserves immutable values through update cleansing before mandatory validation. Partial UPDATE does not require absent fields. Sandbox JSON reserves the property names `__proto__`, `constructor` and `prototype`. See [Sandbox API](code-extension#api).
+Both Node.js engines give the handler a JSON copy of `req.data` and merge changes through CAP input cleansing and model validation for CREATE, UPDATE and provider-initiated UPSERT. Protected and provider-set values survive cleansing, including nested values. Changed keys, unmodeled fields and constraint violations reject the request. Providers still enforce business rules that the model does not express. See [Request-Data Write-Back](code-extension#write-back).
+
+Providers can opt into [Extension Fields Only](code-extension#extension-fields-only) with `limitedPropChanges: true`. This prevents edits to base fields, including virtual base fields. The option is off by default. The enrichment example above changes the extension-added `x_customerStatus`, while helpers that change base fields need a different provider contract.
 
 ### before CREATE: cross-record checks {#before-create}
 
@@ -308,7 +343,7 @@ module.exports = async function beforeCreateTravel(req) {
 
 :::
 
-The sandbox validates parameter and return types against the CDS model on every action call. Only unbound (service-level) actions are callable via `this`; instance-bound actions cannot be invoked this way.
+The sandbox validates parameter and declared return types against the CDS model on every action call. Only modeled unbound actions and functions of the current service are callable via `this`. Instance-bound operations and foreign-service members are rejected. See [Service Calls](code-extension#service-calls).
 
 ### before UPDATE: a cross-record budget {#before-update}
 
@@ -392,7 +427,9 @@ module.exports = async function assert_within_budget(req) {
 
 ## after Handlers {#after}
 
-`after` handlers run after the `on` phase but **before the transaction commits**. They receive `(result, req)`, where `req.results` is the same value. Any CQL you run executes in the **same** transaction as the triggering operation, so a `req.reject` (or any thrown error) here rejects the whole request and rolls back both the original write and anything the handler already changed. Emitted events are dispatched on commit, so they fire only if the request ultimately succeeds.
+`after` handlers run after the `on` phase but **before the transaction commits**. They receive `(result, req)`, where `req.results` is the same value. Any CQL you run executes in the **same** transaction as the triggering operation, so a `req.reject` (or any thrown error) here rejects the whole request and rolls back both the original write and anything the handler already changed.
+
+Local service events can dispatch before commit. Transaction rollback does not undo external side effects caused by their listeners. Broker delivery follows the configured [messaging and transactional outbox](../../node.js/messaging) behavior. Do not assume every `this.emit` waits for a successful commit.
 
 The invariant: **validate in `before`, react in `after`.** A reject in `after` still rolls the request back, but the work is already done by then, so enforcing rules there is wasteful. Keep `after` handlers for reacting to a successful operation (emitting domain events, sending notifications, kicking off downstream work).
 
